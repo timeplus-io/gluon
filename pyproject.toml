@@ -51,7 +51,11 @@ version = { attr = "timeplus.version.__version__" }
 where = ["src"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+# `pytest` alone runs the unit tests; functional tests need a Timeplus server
+# and are run with `pytest tests/functional` (see CONTRIBUTING.md).
+testpaths = ["tests/unit"]
+# tests/unit and tests/functional have files with the same name
+addopts = "--import-mode=importlib"
 # tests/generated holds swagger-codegen stubs; they are kept but not run.
 norecursedirs = ["generated"]
 

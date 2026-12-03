@@ -1,5 +1,8 @@
-"""
-conftest.py
+"""Fixtures for the functional tests, which run against a deployed Timeplus.
+
+Set TIMEPLUS_HOST, TIMEPLUS_WORKSPACE and either TIMEPLUS_API_KEY or
+TIMEPLUS_USERNAME + TIMEPLUS_PASSWORD (see CONTRIBUTING.md). Without
+TIMEPLUS_HOST every test here is skipped.
 """
 
 import pytest
@@ -17,6 +20,18 @@ from sqlalchemy.dialects import registry
 registry.register("timeplus", "timeplus.sqlalchemy", "TimeplusDialect")
 
 time_wait = 5
+
+FUNCTIONAL_DIR = os.path.dirname(os.path.abspath(__file__))
+
+
+def pytest_collection_modifyitems(config, items):
+    """Skip the functional tests when no server is configured."""
+    if os.environ.get("TIMEPLUS_HOST"):
+        return
+    skip = pytest.mark.skip(reason="functional test: set TIMEPLUS_HOST to run against a Timeplus server")
+    for item in items:
+        if str(item.fspath).startswith(FUNCTIONAL_DIR):
+            item.add_marker(skip)
 
 
 @pytest.hookimpl(hookwrapper=True)
@@ -66,7 +81,7 @@ def test_stream(test_environment):
 
     time.sleep(time_wait)
 
-    replication_number = os.environ.get("TIMEPLUS_REPLICATION_NUMBER")
+    replication_number = os.environ.get("TIMEPLUS_REPLICATION_NUMBER", "1")
 
     # Create a new stream
     stream = (
@@ -107,7 +122,7 @@ def test_stream_raw(test_environment):
 
     time.sleep(time_wait)
 
-    replication_number = os.environ.get("TIMEPLUS_REPLICATION_NUMBER")
+    replication_number = os.environ.get("TIMEPLUS_REPLICATION_NUMBER", "1")
 
     # Create a new stream
     stream = (

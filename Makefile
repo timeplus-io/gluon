@@ -1,6 +1,6 @@
 VERSION = $(shell git describe --tags --abbrev=0 | sed -e "s/v//g")
 
-.PHONY: gen venv init build install lint format doc test upload upload_test
+.PHONY: gen venv init build install lint format doc test test-unit test-functional test-all upload upload_test
 
 # Regenerate the REST client from spec/swagger.yaml, then re-apply the
 # hand patches the SDK depends on (see scripts/patch_generated.py).
@@ -36,8 +36,19 @@ format:
 doc:
 	VERSION=$(VERSION) pdoc --template-dir ./template  -o ./docs ./src/timeplus/ --logo "https://s3.us-west-1.amazonaws.com/timeplus.io/Option3_W.png"
 
-test:
-	pytest
+# Unit tests: no server, no network. This is what CI gates on.
+test: test-unit
+
+test-unit:
+	pytest tests/unit
+
+# Functional tests: run against a deployed Timeplus (needs TIMEPLUS_HOST etc.,
+# see CONTRIBUTING.md). They are skipped if TIMEPLUS_HOST is not set.
+test-functional:
+	pytest tests/functional
+
+test-all:
+	pytest tests/unit tests/functional
 
 upload:
 	twine upload  --config-file ./.pypirc  dist/*

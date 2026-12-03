@@ -5,7 +5,8 @@
 ```
 src/timeplus/         hand-written SDK (REST resource wrappers, DB API, SQLAlchemy dialect)
 src/swagger_client/   REST client generated from spec/swagger.yaml -- do not edit by hand
-tests/                integration tests (need a Timeplus server)
+tests/unit/           unit tests: no server, no network (the REST client is mocked)
+tests/functional/     functional tests: run against a deployed Timeplus
 tests/generated/      test stubs from the generator; kept, not run
 docs/                 generated API reference
 scripts/              patch_generated.py: re-applies the SDK's patches to the generated client
@@ -45,21 +46,39 @@ The generated client is neither linted nor formatted.
 
 ## Tests
 
-The tests create and delete real streams, so they need a Timeplus server:
+There are two suites.
+
+**Unit tests** (`tests/unit/`) have no external dependency. The generated REST
+client, or urllib3 underneath it, is mocked, and a fixture fails any test that
+tries to open a socket. Every change to `src/timeplus/` should come with one.
+
+```bash
+make test                                   # unit tests (same as make test-unit)
+pytest tests/unit/test_dbapi.py -k <name>   # one test
+```
+
+**Functional tests** (`tests/functional/`) create and delete real streams on a
+deployed Timeplus. They are skipped unless `TIMEPLUS_HOST` is set:
 
 | Variable | Meaning |
 |----------|---------|
 | `TIMEPLUS_HOST` | server URL, including the scheme |
 | `TIMEPLUS_WORKSPACE` | workspace id |
 | `TIMEPLUS_API_KEY` | API key; or use `TIMEPLUS_USERNAME` and `TIMEPLUS_PASSWORD` |
-| `TIMEPLUS_REPLICATION_NUMBER` | replication factor for test streams (required; CI uses 3) |
-| `TIMEPLUS_SQLALCHEMY_SCHEMA` | used by the SQLAlchemy tests |
+| `TIMEPLUS_REPLICATION_NUMBER` | replication factor for test streams (default 1; CI uses 3) |
+| `TIMEPLUS_SQLALCHEMY_SCHEMA` | set to `http` to test against a server without TLS |
 
 ```bash
-make test                                   # all tests
-pytest tests/test_stream.py -k <name>       # one test
-pytest tests/test_no_server.py tests/test_generated_patches.py   # need no server
+make test-functional                        # functional tests
+make test-all                               # both suites
 ```
+
+A functional test that calls an endpoint the server does not serve is skipped,
+not failed. Rows read back from a multi-shard stream have no fixed order, so
+assert that rows are present, not where they are.
+
+CI runs the unit tests on every push and pull request, and the functional
+tests as a separate job using the `TIMEPLUS_*` repository secrets.
 
 Files matching `env*.sh` are gitignored; keep your local settings there.
 
@@ -69,7 +88,7 @@ Files matching `env*.sh` are gitignored; keep your local settings there.
 2. Run `make gen`. This needs the `swagger-codegen` (v2) CLI. It regenerates
    `src/swagger_client/`, `tests/generated/` and `docs/`, then runs
    `scripts/patch_generated.py`.
-3. Run `make test`, then `make format`.
+3. Run `make test` and `make test-functional`, then `make format`.
 
 ### Patches to the generated client
 
@@ -92,7 +111,7 @@ To change the generated client, add a patch to that script; never edit
 
 If the generator's output changes so that a patch no longer applies, the
 script fails with an error naming the patch; update the script rather than
-editing the generated file. `tests/test_generated_patches.py` fails if the
+editing the generated file. `tests/unit/test_generated_patches.py` fails if the
 client is ever committed without the patches.
 
 ## Release
