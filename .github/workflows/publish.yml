@@ -1,0 +1,72 @@
+# Publish the package to PyPI when a GitHub release is published.
+#
+# The package version is the release tag without its leading "v": releasing
+# tag v2.0.0 publishes timeplus 2.0.0, and v2.0.0b5 publishes 2.0.0b5.
+#
+# Authentication is PyPI "trusted publishing" (OIDC): no API token or secret.
+# PyPI must list this repository, this workflow file (publish.yml) and the
+# "pypi" environment as a trusted publisher of the project. See CONTRIBUTING.md.
+
+name: Publish to PyPI
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+      - name: Version from the release tag
+        id: version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version="${TAG#v}"
+          # refuse a tag that is not a valid Python version, before building anything
+          python -c "import sys; from packaging.version import Version; Version(sys.argv[1])" "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Publishing timeplus $version"
+      - name: Unit tests
+        run: |
+          make test-unit
+      - name: Build
+        run: |
+          make build VERSION=${{ steps.version.outputs.version }}
+      - name: Check the built package
+        run: |
+          twine check dist/*
+          ls dist/timeplus-${{ steps.version.outputs.version }}.tar.gz \
+             dist/timeplus-${{ steps.version.outputs.version }}-py3-none-any.whl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment:
+      name: pypi
+      url: https://pypi.org/project/timeplus/
+    permissions:
+      id-token: write   # lets PyPI verify this workflow run; no token is stored
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
