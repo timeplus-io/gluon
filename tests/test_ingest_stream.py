@@ -32,10 +32,10 @@ def test_ingest(test_environment, test_stream):
         if event.event == "message":
             results.extend(json.loads(event.data))
 
-    result_length = len(results)
+    # rows from a multi-shard stream come back in no fixed order,
+    # so check the ingested row is present rather than where it is
     assert len(results) > 1, "No data returned from the stream"
-    assert results[result_length-1][0] == 1, "Returned time does not match the ingested integer"
-    assert results[result_length-1][1] == 'efgh', "Returned data does not match the ingested string"
+    assert [1, "efgh"] in [row[:2] for row in results], "Ingested row not found in the stream"
 
     query.delete()
 
@@ -62,11 +62,11 @@ def test_stream_ingest_lines(test_environment, test_stream_raw):
         if event.event == "message":
             results.extend(json.loads(event.data))
 
-    result_length = len(results)
+    raw_values = [row[0] for row in results]
 
     assert len(results) > 1, "No data returned from the stream"
-    assert results[result_length-2][0] == '{"time":1,"data":"abcd"}', "Returned data does not match the ingested data"
-    assert results[result_length-1][0] == '{"time":2,"data":"xyz"}', "Returned data does not match the ingested data"
+    assert '{"time":1,"data":"abcd"}' in raw_values, "Ingested line not found in the stream"
+    assert '{"time":2,"data":"xyz"}' in raw_values, "Ingested line not found in the stream"
 
     query.delete()
 
@@ -94,9 +94,8 @@ def test_stream_ingest_raw(test_environment, test_stream_raw):
         if event.event == "message":
             results.extend(json.loads(event.data))
     
-    result_length = len(results)
-    assert results is not None, "No data returned from the stream"
-    assert results[result_length-1][0] == payload, "Returned data does not match the ingested data"
+    assert results, "No data returned from the stream"
+    assert payload in [row[0] for row in results], "Ingested payload not found in the stream"
 
     query.delete()
 
@@ -130,11 +129,9 @@ def test_json_ingest(test_environment, test_stream):
 
     print(results)
 
-    result_length = len(results)
+    rows = [row[:2] for row in results]
     assert len(results) > 1, "No data returned from the stream"
-    assert results[result_length-2][0] == 2, "Returned data does not match the ingested data"
-    assert results[result_length-2][1] == 'hello', "Returned data does not match the ingested data"
-    assert results[result_length-1][0] == 1, "Returned data does not match the ingested data"
-    assert results[result_length-1][1] == 'world', "Returned data does not match the ingested data"
+    assert [2, "hello"] in rows, "Ingested row not found in the stream"
+    assert [1, "world"] in rows, "Ingested row not found in the stream"
 
     query.delete()

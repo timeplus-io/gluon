@@ -1,4 +1,6 @@
-from timeplus import View
+import time
+
+from timeplus import Stream, View
 
 
 def test_view(test_environment, test_stream):
@@ -71,20 +73,47 @@ def test_view_target_stream(test_environment, test_stream):
     view_name = "test_view_target_stream"
     target_stream_name = "test_target_stream"
 
-    # Create a new view with a target stream
-    view = (
-        View(env=test_environment)
-        .name(view_name)
-        .query("select * from test_stream")
-        .target_stream(target_stream_name)
+    # A target stream only applies to a materialized view, and it must
+    # exist before the view is created.
+    target_stream = Stream(env=test_environment).name(target_stream_name)
+    try:
+        View(env=test_environment).name(view_name).delete()
+    except Exception:
+        pass
+    try:
+        target_stream.delete()
+    except Exception:
+        pass
+    time.sleep(5)
+
+    target_stream = (
+        Stream(env=test_environment)
+        .name(target_stream_name)
+        .column("time", "integer")
+        .column("data", "string")
         .create()
     )
+    time.sleep(5)
 
-    # Check that the view was created and target stream is correct
-    assert view.exist() == True
-    assert view.metadata().target_stream == target_stream_name
+    view = None
+    try:
+        view = (
+            View(env=test_environment)
+            .name(view_name)
+            .query("select time, data from test_stream")
+            .materialized(True)
+            .target_stream(target_stream_name)
+            .create()
+        )
 
-    # Clean up: delete the created view
-    view.delete()
+        # Check that the view was created and target stream is correct.
+        # The server reports the target as "<database>.<stream>".
+        assert view.exist()
+        assert view.metadata().target_stream.split(".")[-1] == target_stream_name
+    finally:
+        # Clean up even on failure: a leftover view blocks dropping test_stream
+        if view is not None:
+            view.delete()
+        target_stream.delete()
 
 

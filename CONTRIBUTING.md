@@ -17,6 +17,16 @@ The wheel ships two top-level packages, `timeplus` and `swagger_client`.
 Note that `src/swagger_client/timeplus/` (generated API classes) is not the
 same thing as `src/timeplus/` (the SDK).
 
+## What to wrap
+
+Running queries is the SDK's most important function. Objects that are backed
+by SQL (streams, views, materialized views, external streams, and so on) can
+be created and managed by running SQL, so do not add new wrapper classes for
+them. Only add a wrapper for a resource that has no SQL behind it, such as
+dashboards or apps.
+
+The existing wrappers stay as they are; this is the practice for new work.
+
 ## Setup
 
 ```bash
