@@ -11,7 +11,7 @@ import pytest
 from sqlalchemy.engine import make_url
 
 import swagger_client
-from timeplus import Alert, Environment, Query, Schema, Stream
+from timeplus import Alert, Environment, ExternalStream, Query, Schema, Stream
 from timeplus.dbapi import Cursor, apply_parameters
 from timeplus.error import DatabaseError, EndpointNotFoundError, ProgrammingError
 from timeplus.sqlalchemy import TimeplusDialect
@@ -250,3 +250,14 @@ def test_api_level_404_is_not_rewritten(env):
         with pytest.raises(swagger_client.rest.ApiException) as raised:
             Schema(env).name("s").type("Protobuf").content("syntax").create()
     assert not isinstance(raised.value, EndpointNotFoundError)
+
+
+def test_external_stream_create_on_server_without_the_route(env):
+    error = http_error(404, b"404 page not found")
+    with mock.patch.object(
+        swagger_client.ExternalStreamsV1beta2Api,
+        "v1beta2_external_streams_post",
+        side_effect=error,
+    ):
+        with pytest.raises(EndpointNotFoundError, match="creating an external stream"):
+            ExternalStream(env).name("e").add_column("raw", "string").add_settings("type", "kafka").create()
