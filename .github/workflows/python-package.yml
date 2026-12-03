@@ -20,34 +20,29 @@ jobs:
         python-version: ["3.9"]
 
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v4
+        with:
+          # full history and tags: the version comes from the latest tag
+          fetch-depth: 0
       - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v2
+        uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
       - name: Install dependencies
-        working-directory: ./python
         run: |
           python -m pip install --upgrade pip
-          if [ -f test-requirements.txt ]; then pip install -r test-requirements.txt; fi
-          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+          pip install -e ".[dev]"
       - name: Lint with flake8
-        working-directory: ./python
         run: |
-          # stop the build if there are Python syntax errors or undefined names
-          flake8 ./timeplus --count --select=E9,F63,F7,F82 --show-source --statistics
-          # exit-zero treats all errors as warnings. The GitHub editor is 127 chars wide
-          flake8 ./timeplus --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
+          make lint
       - name: Set Version
         id: version
         run: |
-          echo "::set-output name=git_tag::$(git fetch --prune --unshallow && git describe --tags --abbrev=0 | sed -e "s/v//g")"
+          echo "git_tag=$(git describe --tags --abbrev=0 | sed -e "s/v//g")" >> "$GITHUB_OUTPUT"
       - name: Build and Install
-        working-directory: ./python
         run: |
           make install VERSION=${{ steps.version.outputs.git_tag }}
       - name: Test with pytest
-        working-directory: ./python
         env:
           TIMEPLUS_API_KEY: ${{ secrets.TIMEPLUS_API_KEY }}
           TIMEPLUS_HOST: ${{ secrets.TIMEPLUS_HOST }}
@@ -57,7 +52,7 @@ jobs:
         run: |
           make test
       - name: Upload package
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
           name: gluon python package
-          path: ./python/dist
+          path: ./dist

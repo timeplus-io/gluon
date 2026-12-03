@@ -1,9 +1,46 @@
+VERSION = $(shell git describe --tags --abbrev=0 | sed -e "s/v//g")
 
-.PHONY: gen 
+.PHONY: gen venv init build install lint format doc test upload upload_test
 
+# Regenerate the REST client from spec/swagger.yaml, then re-apply the
+# hand patches the SDK depends on (see scripts/patch_generated.py).
 gen:
 	swagger-codegen generate -l python -i ./spec/swagger.yaml -o ./gen --api-package timeplus
-	rm -rf ./python/docs/ && cp -R ./gen/docs/ ./python/docs/
-	rm -rf ./python/swagger_client/ && cp -R ./gen/swagger_client/ ./python/swagger_client/
-	rm -rf ./python/swagger_test/ && cp -R ./gen/test/ ./python/swagger_test/
+	rm -rf ./docs/ && cp -R ./gen/docs/ ./docs/
+	rm -rf ./src/swagger_client/ && cp -R ./gen/swagger_client/ ./src/swagger_client/
+	rm -rf ./tests/generated/ && cp -R ./gen/test/ ./tests/generated/
 	rm -rf ./gen
+	python3 scripts/patch_generated.py
+
+venv:
+	python3 -m venv .venv
+
+init:
+	pip install -e ".[dev]"
+
+build:
+	python3 -m pip install --upgrade build
+	echo __version__ = \"$(VERSION)\"  \ \ \# noqa: F401 > ./src/timeplus/version.py
+	python3 -m build
+
+install: build
+	pip install ./dist/timeplus-$(VERSION).tar.gz
+
+lint:
+	flake8 ./src/timeplus --count --select=E9,F63,F7,F82 --show-source --statistics
+	flake8 ./src/timeplus --count --exit-zero --statistics
+
+format:
+	black ./src/timeplus
+
+doc:
+	VERSION=$(VERSION) pdoc --template-dir ./template  -o ./docs ./src/timeplus/ --logo "https://s3.us-west-1.amazonaws.com/timeplus.io/Option3_W.png"
+
+test:
+	pytest
+
+upload:
+	twine upload  --config-file ./.pypirc  dist/*
+
+upload_test:
+	twine upload  --config-file ./.pypirc   --repository testpypi dist/*
