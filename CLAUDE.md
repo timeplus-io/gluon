@@ -13,7 +13,7 @@ Timeplus Python SDK (`timeplus` on PyPI). Setup, test variables, regeneration an
 ## Tests
 
 - `tests/unit/` needs no server and no network (the REST client is mocked; opening a socket fails the test). Run with `make test`. Every change to `src/timeplus/` gets a unit test here.
-- `tests/functional/` runs against a deployed Timeplus and is skipped unless `TIMEPLUS_HOST` is set. Run with `make test-functional`.
+- `tests/functional/` runs against a live Timeplus. `make test-docker` starts Timeplus Enterprise in Docker, runs them and removes the container; `make test-functional` uses an existing server via `TIMEPLUS_HOST` and skips without it.
 - Fixtures are shared through `conftest.py`, as fixtures; test files cannot import each other (pytest runs in importlib mode).
 - Rows read from a multi-shard stream have no fixed order. Assert that rows are present, not where they are.
 - A test that hits an endpoint the server does not serve raises `EndpointNotFoundError` and is skipped by `tests/functional/conftest.py`.

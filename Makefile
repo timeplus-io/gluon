@@ -1,6 +1,6 @@
 VERSION = $(shell git describe --tags --abbrev=0 | sed -e "s/v//g")
 
-.PHONY: gen venv init build install lint format doc test test-unit test-functional test-all upload upload_test
+.PHONY: gen venv init build install lint format doc test test-unit test-functional test-docker test-all upload upload_test
 
 # Regenerate the REST client from spec/swagger.yaml, then re-apply the
 # hand patches the SDK depends on (see scripts/patch_generated.py).
@@ -42,10 +42,15 @@ test: test-unit
 test-unit:
 	pytest tests/unit
 
-# Functional tests: run against a deployed Timeplus (needs TIMEPLUS_HOST etc.,
+# Functional tests against an existing Timeplus (needs TIMEPLUS_HOST etc.,
 # see CONTRIBUTING.md). They are skipped if TIMEPLUS_HOST is not set.
 test-functional:
 	pytest tests/functional
+
+# Functional tests against Timeplus Enterprise in a throwaway Docker container.
+# Needs only Docker; this is what CI runs. TIMEPLUS_VERSION picks the image tag.
+test-docker:
+	./scripts/functional_test_docker.sh
 
 test-all:
 	pytest tests/unit tests/functional

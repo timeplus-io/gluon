@@ -10,6 +10,7 @@ tests/functional/     functional tests: run against a deployed Timeplus
 tests/generated/      test stubs from the generator; kept, not run
 docs/                 generated API reference
 scripts/              patch_generated.py: re-applies the SDK's patches to the generated client
+                      functional_test_docker.sh: runs the functional tests against Docker
 spec/swagger.yaml     Timeplus REST API spec the client is generated from
 examples/             sample code
 ```
@@ -58,7 +59,16 @@ pytest tests/unit/test_dbapi.py -k <name>   # one test
 ```
 
 **Functional tests** (`tests/functional/`) create and delete real streams on a
-deployed Timeplus. They are skipped unless `TIMEPLUS_HOST` is set:
+running Timeplus. The simplest way to run them needs only Docker:
+
+```bash
+make test-docker                            # start Timeplus Enterprise in Docker, test, remove it
+TIMEPLUS_VERSION=3.5.1-rc.2 make test-docker
+scripts/functional_test_docker.sh -k view   # extra arguments go to pytest
+```
+
+To run them against a server you already have, set these variables; without
+`TIMEPLUS_HOST` the tests are skipped:
 
 | Variable | Meaning |
 |----------|---------|
@@ -66,19 +76,20 @@ deployed Timeplus. They are skipped unless `TIMEPLUS_HOST` is set:
 | `TIMEPLUS_WORKSPACE` | workspace id |
 | `TIMEPLUS_API_KEY` | API key; or use `TIMEPLUS_USERNAME` and `TIMEPLUS_PASSWORD` |
 | `TIMEPLUS_REPLICATION_NUMBER` | replication factor for test streams (default 1; CI uses 3) |
-| `TIMEPLUS_SQLALCHEMY_SCHEMA` | set to `http` to test against a server without TLS |
 
 ```bash
-make test-functional                        # functional tests
-make test-all                               # both suites
+make test-functional                        # functional tests, against TIMEPLUS_HOST
+make test-all                               # unit + functional against TIMEPLUS_HOST
 ```
 
 A functional test that calls an endpoint the server does not serve is skipped,
 not failed. Rows read back from a multi-shard stream have no fixed order, so
 assert that rows are present, not where they are.
 
-CI runs the unit tests on every push and pull request, and the functional
-tests as a separate job using the `TIMEPLUS_*` repository secrets.
+CI runs the unit tests on every push and pull request, then `make test-docker`
+as a separate job. It needs no secrets. The image tag comes from the
+`TIMEPLUS_VERSION` repository variable (Settings > Secrets and variables >
+Actions > Variables), falling back to the default in the workflow.
 
 Files matching `env*.sh` are gitignored; keep your local settings there.
 

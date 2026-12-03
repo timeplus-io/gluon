@@ -15,6 +15,7 @@ from timeplus import Environment
 from timeplus import Stream
 from timeplus.error import EndpointNotFoundError, TimeplusAPIError
 from sqlalchemy import create_engine, text, select, MetaData, Table
+from sqlalchemy.engine import URL
 from sqlalchemy.dialects import registry
 
 registry.register("timeplus", "timeplus.sqlalchemy", "TimeplusDialect")
@@ -161,16 +162,19 @@ def engine():
     if schema == "http" and port is None:
         port = 80
 
-    if api_key is not None:
-        engine_connection_string = f"timeplus://:{api_key}@{host}:{port}/{workspace}"
-        print(f"create engine with connection {engine_connection_string}")
-        engine = create_engine(engine_connection_string)
-        return engine
-    else:
-        engine = create_engine(
-            f"timeplus://{username}:{password}@{host}:{port}/{workspace}")
+    if schema == "http":
+        # the dialect assumes https; this switches the DB API connection to http
+        os.environ.setdefault("TIMEPLUS_SQLALCHEMY_SCHEMA", "http")
 
-        return engine
+    # URL.create escapes special characters in the password (such as @ and +),
+    # which a hand-built "timeplus://user:password@host" string would not
+    if api_key is not None:
+        url = URL.create("timeplus", password=api_key, host=host, port=port, database=workspace)
+    else:
+        url = URL.create(
+            "timeplus", username=username, password=password, host=host, port=port, database=workspace
+        )
+    return create_engine(url)
 
 
 @pytest.fixture
