@@ -43,7 +43,6 @@ The tests create and delete real streams, so they need a Timeplus server:
 | `TIMEPLUS_WORKSPACE` | workspace id |
 | `TIMEPLUS_API_KEY` | API key; or use `TIMEPLUS_USERNAME` and `TIMEPLUS_PASSWORD` |
 | `TIMEPLUS_REPLICATION_NUMBER` | replication factor for test streams (required; CI uses 3) |
-| `EXTERNAL_STREAM_PASSWORD` | used by the external stream test |
 | `TIMEPLUS_SQLALCHEMY_SCHEMA` | used by the SQLAlchemy tests |
 
 ```bash
