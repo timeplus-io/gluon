@@ -205,3 +205,17 @@ def conn():
     else:
         conn = connect(host=host, port=port, scheme=schema, user= username, password=password, path=workspace)
         return conn
+
+@pytest.fixture
+def wait_until():
+    """Poll until `check()` is true. A resource may take a moment to show up in a list after it is created."""
+
+    def wait(check, timeout=20, interval=1):
+        deadline = time.time() + timeout
+        while not check():
+            if time.time() > deadline:
+                return False
+            time.sleep(interval)
+        return True
+
+    return wait

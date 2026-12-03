@@ -2,7 +2,7 @@ import pytest
 from timeplus import Source, Stream
 
 
-def test_source_generator(test_environment):
+def test_source_generator(test_environment, wait_until):
     stream_name = "iot"
     source_name = "iot"
     # create a new stream
@@ -36,9 +36,8 @@ def test_source_generator(test_environment):
         .create()
     )
 
-    source_list = Source(env=test_environment).list()
     source_id = source.id()
-    assert source_name in [q.name for q in source_list]
+    assert wait_until(lambda: source_name in [q.name for q in Source(env=test_environment).list()])
 
     assert Source(env=test_environment).id(source_id).exist()
 
