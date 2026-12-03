@@ -127,10 +127,26 @@ client is ever committed without the patches.
 
 ## Release
 
-The version comes from the latest git tag (`vX.Y.Z`):
+Publishing a GitHub release publishes the package to PyPI. The package
+version is the release tag without its leading `v`.
+
+1. Create a release on GitHub with a new tag such as `v2.0.0` (or `v2.0.0b5`
+   for a pre-release), targeting `develop`.
+2. The "Publish to PyPI" workflow (`.github/workflows/publish.yml`) runs the
+   unit tests, builds the sdist and wheel with that version, and uploads them
+   to https://pypi.org/project/timeplus/.
+
+A version can be uploaded to PyPI only once. If a release went out wrong,
+publish a new version; do not re-use the tag.
+
+The workflow uses PyPI trusted publishing, so there is no API token. PyPI
+must list this as a trusted publisher of the `timeplus` project (PyPI >
+project `timeplus` > Manage > Publishing): owner `timeplus-io`, repository
+`gluon`, workflow `publish.yml`, environment `pypi`.
+
+To build locally, or upload by hand in an emergency:
 
 ```bash
-git tag vX.Y.Z && git push --tags
-make build       # writes src/timeplus/version.py from the tag, builds sdist and wheel
+make build       # writes src/timeplus/version.py from the latest tag, builds sdist and wheel
 make upload      # twine upload, using ./.pypirc (gitignored)
 ```
