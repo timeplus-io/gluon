@@ -5,7 +5,7 @@
 # trial API (which also activates the 30-day trial license, as the onboarding
 # page would), runs tests/functional as that user, and removes the container.
 #
-#   TIMEPLUS_VERSION   image tag to test against (default below)
+#   TIMEPLUS_VERSION   image tag to test against (default: latest)
 #   TIMEPLUS_PORT      host port for the API (default 8000)
 #   KEEP_CONTAINER=1   leave the container running afterwards, for debugging
 #
@@ -13,7 +13,7 @@
 #   scripts/functional_test_docker.sh -k test_view
 set -euo pipefail
 
-VERSION="${TIMEPLUS_VERSION:-3.5.1-rc.2}"
+VERSION="${TIMEPLUS_VERSION:-latest}"
 PORT="${TIMEPLUS_PORT:-8000}"
 IMAGE="timeplus/timeplus-enterprise:${VERSION}"
 NAME="gluon-functional-test"
@@ -38,6 +38,7 @@ trap cleanup EXIT
 
 docker rm -f "$NAME" >/dev/null 2>&1 || true
 echo "Starting ${IMAGE} on port ${PORT}"
+docker pull -q "$IMAGE" >/dev/null
 docker run -d --name "$NAME" -p "${PORT}:8000" "$IMAGE" >/dev/null
 
 # The trial API fails for the first few seconds, until the server has created

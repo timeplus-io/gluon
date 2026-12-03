@@ -62,7 +62,7 @@ pytest tests/unit/test_dbapi.py -k <name>   # one test
 running Timeplus. The simplest way to run them needs only Docker:
 
 ```bash
-make test-docker                            # start Timeplus Enterprise in Docker, test, remove it
+make test-docker                            # start Timeplus Enterprise (latest) in Docker, test, remove it
 TIMEPLUS_VERSION=3.5.1-rc.2 make test-docker
 scripts/functional_test_docker.sh -k view   # extra arguments go to pytest
 ```
@@ -87,9 +87,9 @@ not failed. Rows read back from a multi-shard stream have no fixed order, so
 assert that rows are present, not where they are.
 
 CI runs the unit tests on every push and pull request, then `make test-docker`
-as a separate job. It needs no secrets. The image tag comes from the
-`TIMEPLUS_VERSION` repository variable (Settings > Secrets and variables >
-Actions > Variables), falling back to the default in the workflow.
+as a separate job. The image tag comes from the `TIMEPLUS_VERSION` repository
+secret (Settings > Secrets and variables > Actions); if it is not set, the
+`latest` tag is used.
 
 Files matching `env*.sh` are gitignored; keep your local settings there.
 

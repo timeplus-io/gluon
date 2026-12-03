@@ -2,8 +2,9 @@
 #
 # - unit:       no server, no network; gates every push and pull request.
 # - functional: runs against Timeplus Enterprise in a Docker container on the
-#               runner. No secrets are needed. The image tag comes from the
-#               TIMEPLUS_VERSION repository variable, with a default below.
+#               runner. The image tag comes from the TIMEPLUS_VERSION
+#               repository secret; without it (for example on pull requests
+#               from forks, which get no secrets) the `latest` tag is used.
 
 name: Python package
 
@@ -60,7 +61,7 @@ jobs:
     needs: unit
     runs-on: ubuntu-24.04
     env:
-      TIMEPLUS_VERSION: ${{ vars.TIMEPLUS_VERSION || '3.5.1-rc.2' }}
+      TIMEPLUS_VERSION: ${{ secrets.TIMEPLUS_VERSION || 'latest' }}
 
     steps:
       - uses: actions/checkout@v4
@@ -72,6 +73,6 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -e ".[dev]"
-      - name: Functional tests against Timeplus Enterprise ${{ env.TIMEPLUS_VERSION }} in Docker
+      - name: Functional tests against Timeplus Enterprise in Docker
         run: |
           make test-docker
