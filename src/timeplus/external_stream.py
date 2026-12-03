@@ -1,7 +1,7 @@
 import swagger_client
 from swagger_client.rest import ApiException
 
-from .error import TimeplusAPIError
+from .error import TimeplusAPIError, raise_if_endpoint_missing
 
 
 class ExternalStream:
@@ -118,6 +118,7 @@ class ExternalStream:
             self._metadata = self._api_instance.v1beta2_external_streams_post(body)
             return self
         except ApiException as e:
+            raise_if_endpoint_missing(e, "creating an external stream")
             raise e
 
     def list(self):

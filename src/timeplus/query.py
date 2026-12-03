@@ -73,8 +73,10 @@ class Query:
             self._create_response = self._api_instance.v1beta2_queries_post(body)
             _sse_client = sseclient.SSEClient(self._create_response)
             self._events = _sse_client.events()
-            self._query = next(self._events)
-            self._metadata = json.loads(self._query.data)
+            # The first event carries the query metadata. Statements with no
+            # result set (DDL, INSERT) run on the server but send no events.
+            self._query = next(self._events, None)
+            self._metadata = json.loads(self._query.data) if self._query else {}
             return self
         except ApiException as e:
             pprint(
@@ -96,19 +98,20 @@ class Query:
     def id(self, *args):
         if len(args) == 0:  # get id
             if "id" not in self._metadata:
-                raise ApiException("id is not provided")
+                raise ApiException(reason="id is not provided")
             return self._metadata["id"]
         elif len(args) == 1:  # set id
             new_value = args[0]
             self._metadata["id"] = new_value
             return self
         else:
-            raise ApiException("id() accepts at most 1 argument")
+            raise ApiException(reason="id() accepts at most 1 argument")
 
         return self._metadata["id"]
 
     def header(self):
-        return self._metadata["result"]["header"]
+        result = self._metadata.get("result") or {}
+        return result.get("header") or []
 
     def result(self):
         return self._events
@@ -149,7 +152,9 @@ class Query:
         """
         try:
             self._get_response = self._api_instance.v1beta2_queries_id_get(id=self.id())
-            self._metadata = self._get_response
+            # keep metadata a dict, as create() does, so id(), header(),
+            # cancel() and delete() work on a query returned by get()
+            self._metadata = self._get_response.to_dict()
             return self
         except ApiException as e:
             pprint(

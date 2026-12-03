@@ -1,3 +1,4 @@
+import warnings
 from pprint import pprint
 import swagger_client
 from swagger_client.rest import ApiException
@@ -22,7 +23,7 @@ class Stream:
         self._columns = None
 
         self._event_time_timezone = None
-        self._event_time_cloumn = None
+        self._event_time_column = None
         self._logstore_retention_bytes = None
         self._logstore_retention_ms = None
         self._ttl_expression = None
@@ -68,9 +69,18 @@ class Stream:
         self._event_time_timezone = timezone
         return self
 
-    def event_time_cloumn(self, column):
-        self._event_time_cloumn = column
+    def event_time_column(self, column):
+        self._event_time_column = column
         return self
+
+    def event_time_cloumn(self, column):
+        """Deprecated misspelling of `event_time_column`."""
+        warnings.warn(
+            "event_time_cloumn() is deprecated, use event_time_column()",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        return self.event_time_column(column)
 
     def logstore_retention_bytes(self, retention):
         self._logstore_retention_bytes = retention
@@ -125,7 +135,7 @@ class Stream:
         body = {"columns": self._columns, "name": self._name}
 
         body["event_time_column"] = (
-            self._event_time_cloumn if self._event_time_cloumn else None
+            self._event_time_column if self._event_time_column else None
         )
         body["event_time_timezone"] = (
             self._event_time_timezone if self._event_time_timezone else None
@@ -217,7 +227,9 @@ class Stream:
 
         return self._metadata
 
-    def ingest(self, colums=None, rows=None, payload=None, format="compact"):
+    def ingest(
+        self, columns=None, rows=None, payload=None, format="compact", colums=None
+    ):
         """
         Sends a request to the API to ingest data into the stream.
 
@@ -226,12 +238,22 @@ class Stream:
         rows (list, optional): The rows in the data.
         payload (any, optional): The payload to be ingested.
         format (str, optional): The format of the data. Defaults to "compact".
+        colums (list, optional): Deprecated misspelling of `columns`.
 
         Raises:
         ApiException: If an error occurs during the API call.
         """
+        if colums is not None:
+            warnings.warn(
+                "the `colums` argument is deprecated, use `columns`",
+                DeprecationWarning,
+                stacklevel=2,
+            )
+            if columns is None:
+                columns = colums
+
         if format == "compact":
-            body = swagger_client.IngestData(colums, rows)
+            body = swagger_client.IngestData(columns, rows)
             try:
                 self._api_instance.v1beta2_streams_name_ingest_post(body, self._name)
             except ApiException as e:

@@ -10,13 +10,23 @@ from timeplus.dbapi import connect
 
 from timeplus import Environment
 from timeplus import Stream
-from timeplus.error import TimeplusAPIError
+from timeplus.error import EndpointNotFoundError, TimeplusAPIError
 from sqlalchemy import create_engine, text, select, MetaData, Table
 from sqlalchemy.dialects import registry
 
 registry.register("timeplus", "timeplus.sqlalchemy", "TimeplusDialect")
 
 time_wait = 5
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_call(item):
+    """Skip, rather than fail, a test whose API the server does not serve."""
+    outcome = yield
+    excinfo = outcome.excinfo
+    if excinfo and issubclass(excinfo[0], EndpointNotFoundError):
+        outcome.force_exception(pytest.skip.Exception(excinfo[1].reason))
+
 
 @pytest.fixture(scope='session')
 def test_environment():

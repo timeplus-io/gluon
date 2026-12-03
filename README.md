@@ -21,6 +21,26 @@ We recommend creating a virtual environment when installing Python dependencies.
 pip install timeplus
 ```
 
+## Authentication
+
+Timeplus Cloud uses an API key. Self-hosted Timeplus Enterprise uses a username and password.
+Username and password support needs `timeplus` 2.0, which is a pre-release for now: `pip install --pre timeplus`.
+
+```python
+from timeplus import Environment
+from timeplus.dbapi import connect
+
+# Timeplus Cloud: API key
+env = Environment().address("https://us.timeplus.cloud").workspace("your_workspace_id").apikey("your_60_character_api_key")
+conn = connect(host="us.timeplus.cloud", password="your_60_character_api_key", path="your_workspace_id")
+
+# Timeplus Enterprise: username and password
+env = Environment().address("https://your.timeplus.host").workspace("default").username("your_user").password("your_password")
+conn = connect(host="your.timeplus.host", port=443, user="your_user", password="your_password", path="default")
+```
+
+With SQLAlchemy, use `timeplus://:{api_key}@{host}:443/{workspace}` or `timeplus://{user}:{password}@{host}:443/{workspace}`.
+
 ## 3 API
 The `timeplus` python libary supports 3 API:
 
@@ -68,7 +88,7 @@ import os
 from sqlalchemy import create_engine, text, select, MetaData, Table
 from sqlalchemy.dialects import registry
 
-# register timeplus dialect
+# register timeplus dialect (not needed from timeplus 2.0.0, which registers it on install)
 registry.register("timeplus", "timeplus.sqlalchemy", "TimeplusDialect")
 
 api_key = os.environ.get("TIMEPLUS_API_KEY")
@@ -125,6 +145,10 @@ here is a list of all supported resources
 | [UDF](https://docs.timeplus.com/udf)|  list                                       |
 | [Alert](https://docs.timeplus.com/alert)| list                                       |
 | [Dashboard](https://docs.timeplus.com/viz#dashboard) | list                                       |
+
+Not every Timeplus server serves every REST endpoint. For example, a self-hosted Timeplus Enterprise server
+may not serve the alert endpoints or schema creation. In that case the call raises
+`timeplus.error.EndpointNotFoundError` (a subclass of `swagger_client.rest.ApiException`).
 
 
 #### query

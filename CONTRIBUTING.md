@@ -17,6 +17,16 @@ The wheel ships two top-level packages, `timeplus` and `swagger_client`.
 Note that `src/swagger_client/timeplus/` (generated API classes) is not the
 same thing as `src/timeplus/` (the SDK).
 
+## What to wrap
+
+Running queries is the SDK's most important function. Objects that are backed
+by SQL (streams, views, materialized views, external streams, and so on) can
+be created and managed by running SQL, so do not add new wrapper classes for
+them. Only add a wrapper for a resource that has no SQL behind it, such as
+dashboards or apps.
+
+The existing wrappers stay as they are; this is the practice for new work.
+
 ## Setup
 
 ```bash
@@ -43,13 +53,12 @@ The tests create and delete real streams, so they need a Timeplus server:
 | `TIMEPLUS_WORKSPACE` | workspace id |
 | `TIMEPLUS_API_KEY` | API key; or use `TIMEPLUS_USERNAME` and `TIMEPLUS_PASSWORD` |
 | `TIMEPLUS_REPLICATION_NUMBER` | replication factor for test streams (required; CI uses 3) |
-| `EXTERNAL_STREAM_PASSWORD` | used by the external stream test |
 | `TIMEPLUS_SQLALCHEMY_SCHEMA` | used by the SQLAlchemy tests |
 
 ```bash
 make test                                   # all tests
 pytest tests/test_stream.py -k <name>       # one test
-pytest tests/test_generated_patches.py      # needs no server
+pytest tests/test_no_server.py tests/test_generated_patches.py   # need no server
 ```
 
 Files matching `env*.sh` are gitignored; keep your local settings there.
@@ -64,14 +73,22 @@ Files matching `env*.sh` are gitignored; keep your local settings there.
 
 ### Patches to the generated client
 
-The SDK depends on three changes to the generator's output. They live in
+The SDK depends on a few changes to the generator's output. They live in
 `scripts/patch_generated.py`, which `make gen` runs automatically:
 
 - **Streaming queries**: `v1beta2_queries_post` defaults `_preload_content` to
   `False`, so `timeplus.Query` can stream results from the raw response.
 - **String bodies**: `rest.py` sends a `str` body as-is instead of JSON-encoding
   it again.
-- **Alerts**: the `trigger_query` and `resolve_query` setters accept `None`.
+- **Username/password auth**: `api_client.py` sends an HTTP Basic
+  `Authorization` header, and its `__del__` no longer raises at interpreter exit.
+- **Fields the server omits**: the setters for alert `trigger_query` and
+  `resolve_query`, query result `header`, and several view fields
+  (`materialized`, `target_stream`, `ttl`, ...) accept `None`.
+- **Stream mode**: an empty `mode` is accepted.
+
+To change the generated client, add a patch to that script; never edit
+`src/swagger_client/` directly.
 
 If the generator's output changes so that a patch no longer applies, the
 script fails with an error naming the patch; update the script rather than

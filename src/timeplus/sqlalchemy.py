@@ -127,7 +127,7 @@ class TimeplusDialect(default.DefaultDialect):
     def create_connect_args(self, url):
         kwargs = {
             "host": url.host,
-            "port": url.port or 8082,
+            "port": url.port or 443,
             "user": url.username or None,
             "password": url.password or None,
             "path": url.database,
@@ -162,7 +162,7 @@ class TimeplusDialect(default.DefaultDialect):
     def get_schema_names(self, connection, **kw):
         return ["default"]
 
-    def has_table(self, connection, table_name, schema=None):
+    def has_table(self, connection, table_name, schema=None, **kw):
         api_connection = connection._dbapi_connection.connection
         return api_connection._exist_table(table_name)
 

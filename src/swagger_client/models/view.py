@@ -182,8 +182,8 @@ class View(object):
         :param description: The description of this View.  # noqa: E501
         :type: str
         """
-        if description is None:
-            raise ValueError("Invalid value for `description`, must not be `None`")  # noqa: E501
+        # if description is None:
+        #     raise ValueError("Invalid value for `description`, must not be `None`")  # noqa: E501
 
         self._description = description
 
@@ -249,8 +249,8 @@ class View(object):
         :param logstore_retention_bytes: The logstore_retention_bytes of this View.  # noqa: E501
         :type: int
         """
-        if logstore_retention_bytes is None:
-            raise ValueError("Invalid value for `logstore_retention_bytes`, must not be `None`")  # noqa: E501
+        # if logstore_retention_bytes is None:
+        #     raise ValueError("Invalid value for `logstore_retention_bytes`, must not be `None`")  # noqa: E501
 
         self._logstore_retention_bytes = logstore_retention_bytes
 
@@ -274,8 +274,8 @@ class View(object):
         :param logstore_retention_ms: The logstore_retention_ms of this View.  # noqa: E501
         :type: int
         """
-        if logstore_retention_ms is None:
-            raise ValueError("Invalid value for `logstore_retention_ms`, must not be `None`")  # noqa: E501
+        # if logstore_retention_ms is None:
+        #     raise ValueError("Invalid value for `logstore_retention_ms`, must not be `None`")  # noqa: E501
 
         self._logstore_retention_ms = logstore_retention_ms
 
@@ -297,8 +297,8 @@ class View(object):
         :param materialized: The materialized of this View.  # noqa: E501
         :type: bool
         """
-        if materialized is None:
-            raise ValueError("Invalid value for `materialized`, must not be `None`")  # noqa: E501
+        # if materialized is None:
+        #     raise ValueError("Invalid value for `materialized`, must not be `None`")  # noqa: E501
 
         self._materialized = materialized
 
@@ -368,8 +368,8 @@ class View(object):
         :param target_stream: The target_stream of this View.  # noqa: E501
         :type: str
         """
-        if target_stream is None:
-            raise ValueError("Invalid value for `target_stream`, must not be `None`")  # noqa: E501
+        # if target_stream is None:
+        #     raise ValueError("Invalid value for `target_stream`, must not be `None`")  # noqa: E501
 
         self._target_stream = target_stream
 
@@ -393,8 +393,8 @@ class View(object):
         :param ttl: The ttl of this View.  # noqa: E501
         :type: str
         """
-        if ttl is None:
-            raise ValueError("Invalid value for `ttl`, must not be `None`")  # noqa: E501
+        # if ttl is None:
+        #     raise ValueError("Invalid value for `ttl`, must not be `None`")  # noqa: E501
 
         self._ttl = ttl
 
@@ -418,8 +418,8 @@ class View(object):
         :param ttl_expression: The ttl_expression of this View.  # noqa: E501
         :type: str
         """
-        if ttl_expression is None:
-            raise ValueError("Invalid value for `ttl_expression`, must not be `None`")  # noqa: E501
+        # if ttl_expression is None:
+        #     raise ValueError("Invalid value for `ttl_expression`, must not be `None`")  # noqa: E501
 
         self._ttl_expression = ttl_expression
 

@@ -34,6 +34,10 @@ dev = [
     "twine",
 ]
 
+# lets sqlalchemy.create_engine("timeplus://...") find the dialect
+[project.entry-points."sqlalchemy.dialects"]
+timeplus = "timeplus.sqlalchemy:TimeplusDialect"
+
 [project.urls]
 Homepage = "https://github.com/timeplus-io/gluon"
 "Bug Tracker" = "https://github.com/timeplus-io/gluon/issues"

@@ -1,11 +1,15 @@
+import datetime
+import decimal
 import os
 import json
 import re
 import itertools
 from collections import namedtuple
 
+from swagger_client.rest import ApiException
+
 from timeplus import Environment, Query, Stream, View, ExternalStream
-from timeplus.error import Error
+from timeplus.error import DatabaseError, Error, ProgrammingError
 
 
 def check_closed(f):
@@ -230,6 +234,9 @@ class Cursor(object):
     @check_result
     @check_closed
     def rowcount(self):
+        if self.description is None:
+            # the statement returned no result set (DDL, INSERT)
+            return -1
         # consume the iterator
         results = list(self._results)
         n = len(results)
@@ -240,7 +247,7 @@ class Cursor(object):
     def close(self):
         """Close the cursor."""
         try:
-            if self.query is not None:
+            if self.query is not None and self.query.metadata().get("id"):
                 self.query.cancel()
         finally:
             self.closed = True
@@ -255,16 +262,21 @@ class Cursor(object):
         parameters: Dict - Parameters to insert into the query.
         """
         sql = apply_parameters(operation, parameters)
-        analyze_result = Query(env=self.env).sql(query=sql).analyze()
+        try:
+            analyze_result = Query(env=self.env).sql(query=sql).analyze()
 
-        self._is_streaming = analyze_result.is_streaming
-        self._query_type = analyze_result.query_type
+            self._is_streaming = analyze_result.is_streaming
+            self._query_type = analyze_result.query_type
 
-        # if self._query_type != "SELECT":
-        #     raise Error("only select query is supported now")
+            self._run_stream_query(sql)
+        except ApiException as e:
+            raise DatabaseError(str(e)) from e
 
-        self._run_stream_query(sql)
-        self._results = self._stream_query_iter()
+        if self.description is None:
+            # DDL and INSERT run on the server but return no result set
+            self._results = iter(())
+        else:
+            self._results = self._stream_query_iter()
         return self
 
     @check_closed
@@ -327,6 +339,10 @@ class Cursor(object):
     def _run_stream_query(self, query):
         self.query = Query(env=self.env).sql(query=query).create()
         self.header = self.query.header()
+        if not self.query.metadata():
+            # the server sent no query event: the statement has no result set
+            self.description = None
+            return
         self.description = [
             (
                 field["name"],  # name
@@ -374,13 +390,26 @@ def escape(value):
     Returns:
     String: The escaped value.
     """
-    if value == "*":
-        return value
+    if value is None:
+        return "NULL"
     elif isinstance(value, str):
+        if value == "*":
+            return value
         return "'{}'".format(value.replace("'", "''"))
     elif isinstance(value, bool):
         return "TRUE" if value else "FALSE"
     elif isinstance(value, (int, float)):
         return value
+    elif isinstance(value, decimal.Decimal):
+        return str(value)
+    elif isinstance(value, datetime.datetime):
+        return "'{}'".format(value.isoformat(sep=" "))
+    elif isinstance(value, datetime.date):
+        return "'{}'".format(value.isoformat())
     elif isinstance(value, (list, tuple)):
-        return ", ".join(escape(element) for element in value)
+        return ", ".join(str(escape(element)) for element in value)
+    raise ProgrammingError(
+        "cannot use a value of type {} as a query parameter".format(
+            type(value).__name__
+        )
+    )
