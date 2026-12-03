@@ -1,6 +1,7 @@
 from pprint import pprint
 import swagger_client
 from swagger_client.rest import ApiException
+from . import unlisted
 from .error import TimeplusAPIError, raise_if_endpoint_missing
 
 
@@ -85,14 +86,13 @@ class Schema:
         body = {"name": self._name, "type": self._type, "content": self._content}
 
         try:
-            self._metadata = self._api_instance.v1beta2_schemas_post(body)
+            self._metadata = unlisted.call_endpoint(
+                self._api_instance.api_client, "POST", "/v1beta2/schemas", body
+            )
             return self
         except ApiException as e:
             raise_if_endpoint_missing(e, "creating a schema")
-            pprint(
-                "Exception when calling SchemasV1beta2Api->v1beta2_create_schema_request: %s\n"
-                % e
-            )
+            pprint("Exception when calling POST /v1beta2/schemas: %s\n" % e)
             raise e
 
     def list(self):

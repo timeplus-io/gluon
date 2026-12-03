@@ -19,8 +19,8 @@ def test_create_requires_name_type_and_content(env, missing):
         schema.create()
 
 
-def test_create_sends_the_schema(env, api):
-    post = api(SCHEMAS, "v1beta2_schemas_post", return_value="created")
+def test_create_sends_the_schema(env, api, endpoint):
+    post = endpoint("POST", "/v1beta2/schemas", return_value="created")
     schema = Schema(env).name("s").type("Protobuf").content("syntax")
     assert schema.create() is schema
     post.assert_called_once_with({"name": "s", "type": "Protobuf", "content": "syntax"})

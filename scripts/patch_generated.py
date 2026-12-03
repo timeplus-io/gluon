@@ -82,93 +82,60 @@ def patch_rest_string_body(text):
     )
 
 
-def _allow_none(text, field, what):
-    """Comment out the generated `must not be None` check in a model setter."""
-    if re.search(rf"^ *# if {field} is None:", text, re.MULTILINE):
-        return text, False
-    return _replace_once(
-        text,
-        f"        if {field} is None:\n"
-        f'            raise ValueError("Invalid value for `{field}`, must not be `None`")  # noqa: E501\n',
-        f"        # if {field} is None:\n"
-        f'        #     raise ValueError("Invalid value for `{field}`, must not be `None`")  # noqa: E501\n',
-        f"{what} {field} setter",
-    )
+def patch_api_package_imports(text):
+    """Import the API classes from `swagger_client.timeplus`.
 
-
-def _allow_none_fields(what, fields):
-    def patch(text):
-        changed = False
-        for field in fields:
-            text, field_changed = _allow_none(text, field, what)
-            changed = changed or field_changed
-        return text, changed
-
-    return patch
-
-
-# The spec marks these response fields as required, but the server omits or
-# nulls them, and the generated setters would raise ValueError while the
-# response is being deserialized -- after the server has done the work.
-
-# Alerts come back without trigger_query / resolve_query.
-patch_alert_setters = _allow_none_fields("alert", ["trigger_query", "resolve_query"])
-
-# Some statements return a query result with no header.
-patch_query_result_header = _allow_none_fields("query result", ["header"])
-
-# Views, and materialized views in particular, come back without several of
-# these (https://github.com/timeplus-io/gluon/issues/100).
-patch_view_setters = _allow_none_fields(
-    "view",
-    [
-        "description",
-        "logstore_retention_bytes",
-        "logstore_retention_ms",
-        "materialized",
-        "target_stream",
-        "ttl",
-        "ttl_expression",
-    ],
-)
-
-
-def patch_stream_mode(text):
-    """Streams: accept an empty `mode`, which the server returns for mutable streams."""
-    return _replace_once(
-        text,
-        'allowed_values = ["append", "changelog", "changelog_kv", "versioned_kv"]  # noqa: E501',
-        'allowed_values = ["append", "changelog", "changelog_kv", "versioned_kv", ""]  # noqa: E501',
-        "stream mode",
-    )
-
-
-def patch_api_client_basic_auth(text):
-    """Username/password auth: send an HTTP Basic `Authorization` header.
-
-    The spec only declares API-key auth, so the generated client never sends
-    the username and password set on the configuration.
+    swagger-codegen 2.4.54 writes the API modules to swagger_client/timeplus/
+    but imports them as the top-level package `timeplus`, which is the SDK.
     """
-    text, changed_import = _replace_once(
+    original = "\nfrom timeplus."
+    patched = "\nfrom swagger_client.timeplus."
+    if original not in text:
+        if patched in text:
+            return text, False
+        raise PatchError(
+            "api package imports: found no API imports. "
+            "The generator output has changed; update scripts/patch_generated.py."
+        )
+    return text.replace(original, patched), True
+
+
+def patch_send_configured_credentials(text):
+    """Send the configured credentials to every endpoint that needs authentication.
+
+    The generated client sends only the kinds of credential the spec lists for
+    an endpoint. Most endpoints list only username/password, so a call made
+    with an API key would go out with no credentials at all and come back as a
+    bare 401. Sending the key lets the server decide, and answer with its own
+    message ("this endpoint is outside the api key's scope").
+    """
+    return _replace_once(
         text,
-        "import tempfile\n\n",
-        "import tempfile\nimport base64\n\n",
-        "basic auth import",
+        "        for auth in auth_settings:\n"
+        "            auth_setting = self.configuration.auth_settings().get(auth)\n",
+        "        configured = self.configuration.auth_settings()\n"
+        "        for auth in sorted(configured):\n"
+        "            auth_setting = configured.get(auth)\n",
+        "send configured credentials",
     )
-    anchor = (
-        "        # auth setting\n"
-        "        self.update_params_for_auth(header_params, query_params, auth_settings)\n"
-    )
-    text, changed_header = _replace_once(
+
+
+def patch_client_side_validation(text):
+    """Do not validate what the server sends back.
+
+    The spec marks many response fields as required or as enums, but the
+    server omits or nulls some of them and adds new enum values over time.
+    With validation on, the generated model setters raise ValueError while a
+    response is being deserialized -- after the server has done the work
+    (https://github.com/timeplus-io/gluon/issues/100). The server validates
+    requests itself, so nothing is lost by turning this off.
+    """
+    return _replace_once(
         text,
-        anchor,
-        "        if self.configuration.username and self.configuration.password:\n"
-        '            auth_header = f"{self.configuration.username}:{self.configuration.password}"\n'
-        "            header_params['Authorization'] = 'Basic ' + base64.b64encode(auth_header.encode()).decode()\n"
-        "\n" + anchor,
-        "basic auth header",
+        "        self.client_side_validation = True\n",
+        "        self.client_side_validation = False\n",
+        "client side validation",
     )
-    return text, changed_import or changed_header
 
 
 def patch_api_client_del(text):
@@ -176,10 +143,14 @@ def patch_api_client_del(text):
     return _replace_once(
         text,
         "    def __del__(self):\n"
-        "        self.pool.close()\n",
+        "        if self._pool is not None:\n"
+        "            self._pool.close()\n"
+        "            self._pool.join()\n",
         "    def __del__(self):\n"
-        "        try: # TODO: skip close exection\n"
-        "            self.pool.close()\n"
+        "        try:\n"
+        "            if self._pool is not None:\n"
+        "                self._pool.close()\n"
+        "                self._pool.join()\n"
         "        except Exception:\n"
         "            pass\n",
         "api client __del__",
@@ -187,14 +158,13 @@ def patch_api_client_del(text):
 
 
 PATCHES = [
+    ("swagger_client/__init__.py", patch_api_package_imports),
+    ("swagger_client/timeplus/__init__.py", patch_api_package_imports),
     ("swagger_client/timeplus/queries_v1beta2_api.py", patch_query_streaming),
     ("swagger_client/rest.py", patch_rest_string_body),
-    ("swagger_client/api_client.py", patch_api_client_basic_auth),
+    ("swagger_client/configuration.py", patch_client_side_validation),
     ("swagger_client/api_client.py", patch_api_client_del),
-    ("swagger_client/models/alert.py", patch_alert_setters),
-    ("swagger_client/models/query_result.py", patch_query_result_header),
-    ("swagger_client/models/stream.py", patch_stream_mode),
-    ("swagger_client/models/view.py", patch_view_setters),
+    ("swagger_client/api_client.py", patch_send_configured_credentials),
 ]
 
 

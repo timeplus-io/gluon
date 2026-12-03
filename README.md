@@ -23,23 +23,69 @@ pip install timeplus
 
 ## Authentication
 
-Timeplus Cloud uses an API key. Self-hosted Timeplus Enterprise uses a username and password.
-Username and password support needs `timeplus` 2.0, which is a pre-release for now: `pip install --pre timeplus`.
+The SDK connects to a self-hosted [Timeplus Enterprise](https://docs.timeplus.com/) server. Its API is served on
+port 8000, in a workspace named `default`. There are two ways to authenticate.
+
+**Username and password** work for everything in the SDK.
 
 ```python
 from timeplus import Environment
 from timeplus.dbapi import connect
 
-# Timeplus Cloud: API key
-env = Environment().address("https://us.timeplus.cloud").workspace("your_workspace_id").apikey("your_60_character_api_key")
-conn = connect(host="us.timeplus.cloud", password="your_60_character_api_key", path="your_workspace_id")
-
-# Timeplus Enterprise: username and password
-env = Environment().address("https://your.timeplus.host").workspace("default").username("your_user").password("your_password")
-conn = connect(host="your.timeplus.host", port=443, user="your_user", password="your_password", path="default")
+env = Environment().address("http://localhost:8000").username("your_user").password("your_password")
+conn = connect(host="localhost", port=8000, scheme="http", path="default", user="your_user", password="your_password")
 ```
 
-With SQLAlchemy, use `timeplus://:{api_key}@{host}:443/{workspace}` or `timeplus://{user}:{password}@{host}:443/{workspace}`.
+**API key** (Timeplus Enterprise 3.5 and later). A key runs as the user who created it, limited to the scopes
+chosen when it was created:
+
+| Scope | Allows | In the SDK |
+|-------|--------|------------|
+| `query` | one read-only SQL statement (SELECT, WITH, SHOW, DESCRIBE, EXPLAIN) | `Query`, DB API, SQLAlchemy |
+| `sql` | any SQL, including DDL and INSERT | `Query`, DB API, SQLAlchemy |
+| `ingest` | sending rows into streams, optionally only the listed streams | `Stream.ingest` |
+
+```python
+env = Environment().address("http://localhost:8000").apikey("tpk_your_api_key")
+conn = connect(host="localhost", port=8000, scheme="http", path="default", password="tpk_your_api_key")
+```
+
+Create a key in the web console, or from Python with your username and password:
+
+```python
+import swagger_client
+
+keys = swagger_client.APIKeysV1beta2Api(swagger_client.ApiClient(env._conf()))  # env uses username and password
+created = keys.v1beta2_api_keys_post(
+    swagger_client.CreateAPIKeyRequest(name="my-program", scopes=["sql", "ingest"])
+)
+print(created.key)  # tpk_...
+```
+
+The key is shown once, in the `key` field of the response. It stops working when the user's password changes.
+
+An API key is accepted only by these endpoints, on Timeplus Enterprise 3.5 and later:
+
+| Endpoint | In the SDK |
+|----------|------------|
+| `POST /v1beta2/queries` | `Query.create`, DB API and SQLAlchemy `execute` |
+| `GET /v1beta2/queries/{id}` | `Query.get` |
+| `POST /v1beta2/queries/{id}/cancel` | `Query.cancel`, closing a cursor |
+| `DELETE /v1beta2/queries/{id}` | `Query.delete` |
+| `POST /v1beta2/exec` | |
+| `POST /v1beta2/streams/{name}/ingest` | `Stream.ingest` |
+
+Everything else (`Stream.create`, `Stream.list`, `View`, `Source`, `Sink`, `Query.list`, `Query.analyze`,
+managing API keys, SQLAlchemy table reflection, ...) is answered with `403` when called with a key. Use a username
+and password for those, or do the same thing in SQL, for example `create stream ...` or `show streams` through
+`Query` or the DB API. Servers older than 3.5 do not have API keys.
+
+With SQLAlchemy the URL is `timeplus://{user}:{password}@{host}:{port}/{workspace}`, or
+`timeplus://:{api_key}@{host}:{port}/{workspace}` for an API key. The connection uses https unless the URL ends
+with `?scheme=http`. If the password has special characters such as `@`, build the URL with
+`sqlalchemy.engine.URL.create`, which escapes them.
+
+Timeplus Cloud (`us.timeplus.cloud`) has been retired; its API keys and workspace ids no longer apply.
 
 ## 3 API
 The `timeplus` python libary supports 3 API:
@@ -56,12 +102,10 @@ Timeplus python client support DB API defined in [Python Database API Specificat
 ```python
 from timeplus.dbapi import connect
 
-api_key = "your_timeplus_apikey"
-api_address = "us.timeplus.cloud"
-workspace = "your_timeplus_workspace_id"
-
-# create a connection using host/password/workspace
-conn = connect(host=api_address, password=api_key, path=workspace)
+# connect with a username and password ...
+conn = connect(host="localhost", port=8000, scheme="http", path="default", user="your_user", password="your_password")
+# ... or with an API key (Timeplus Enterprise 3.5+)
+# conn = connect(host="localhost", port=8000, scheme="http", path="default", password="tpk_your_api_key")
 
 # run a streaming query
 cursor = conn.execute("select * from car_live_data")
@@ -86,19 +130,27 @@ Timeplus python client has implemeted a [SQLAlchemy](https://www.sqlalchemy.org/
 ```python
 import os
 from sqlalchemy import create_engine, text, select, MetaData, Table
-from sqlalchemy.dialects import registry
+from sqlalchemy.engine import URL
 
-# register timeplus dialect (not needed from timeplus 2.0.0, which registers it on install)
-registry.register("timeplus", "timeplus.sqlalchemy", "TimeplusDialect")
-
-api_key = os.environ.get("TIMEPLUS_API_KEY")
-api_address = "dev.timeplus.cloud"
-port = 443
-workspace = os.environ.get("TIMEPLUS_WORKSPACE") or "tp-demo"
-
-# create a new engine
+# The timeplus dialect is registered when the package is installed.
+# Create an engine with a username and password ...
 engine = create_engine(
-    f"timeplus://:{api_key}@{api_address}:{port}/{workspace}")
+    URL.create(
+        "timeplus",
+        username=os.environ.get("TIMEPLUS_USERNAME"),
+        password=os.environ.get("TIMEPLUS_PASSWORD"),
+        host="localhost",
+        port=8000,
+        database="default",
+        query={"scheme": "http"},
+    )
+)
+# ... or with an API key (Timeplus Enterprise 3.5+). Table reflection, used
+# further down, is not available with a key.
+# engine = create_engine(
+#     URL.create("timeplus", password=os.environ.get("TIMEPLUS_API_KEY"), host="localhost", port=8000,
+#                database="default", query={"scheme": "http"})
+# )
 
 # execute streaming sql
 with engine.connect() as connection:
@@ -163,12 +215,17 @@ from pprint import pprint
 
 from timeplus import Query, Environment
 
-api_key = os.environ.get("TIMEPLUS_API_KEY")
-api_address = os.environ.get("TIMEPLUS_HOST")
-workspace = os.environ.get("TIMEPLUS_WORKSPACE")
+address = os.environ.get("TIMEPLUS_HOST", "http://localhost:8000")
 
-# Configure API key and address
-env = Environment().address(api_address).workspace(workspace).apikey(api_key)
+# authenticate with a username and password ...
+env = (
+    Environment()
+    .address(address)
+    .username(os.environ.get("TIMEPLUS_USERNAME"))
+    .password(os.environ.get("TIMEPLUS_PASSWORD"))
+)
+# ... or with an API key (Timeplus Enterprise 3.5+)
+# env = Environment().address(address).apikey(os.environ.get("TIMEPLUS_API_KEY"))
 
 try:
     # list all qeuries
@@ -236,12 +293,18 @@ from pprint import pprint
 
 from timeplus import Stream, Environment
 
-api_key = os.environ.get("TIMEPLUS_API_KEY")
-api_address = os.environ.get("TIMEPLUS_HOST")
-worksapce = os.environ.get("TIMEPLUS_WORKSAPCE")
+address = os.environ.get("TIMEPLUS_HOST", "http://localhost:8000")
 
-# Configure API key and address
-env = Environment().address(api_address).apikey(api_key).workspace(worksapce)
+# authenticate with a username and password ...
+env = (
+    Environment()
+    .address(address)
+    .username(os.environ.get("TIMEPLUS_USERNAME"))
+    .password(os.environ.get("TIMEPLUS_PASSWORD"))
+)
+# ... or with an API key (Timeplus Enterprise 3.5+). A key can ingest, but creating,
+# listing and deleting streams through this wrapper need a username and password.
+# env = Environment().address(address).apikey(os.environ.get("TIMEPLUS_API_KEY"))
 
 try:
     # list all streams

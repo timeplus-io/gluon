@@ -1,6 +1,6 @@
 # swagger_client.DashboardsV1beta2Api
 
-All URIs are relative to *//us.timeplus.cloud/{workspace-id}/api*
+All URIs are relative to *http://localhost:8000/default/api*
 
 Method | HTTP request | Description
 ------------- | ------------- | -------------
@@ -9,6 +9,7 @@ Method | HTTP request | Description
 [**v1beta2_dashboards_id_get**](DashboardsV1beta2Api.md#v1beta2_dashboards_id_get) | **GET** /v1beta2/dashboards/{id} | get a dashboard
 [**v1beta2_dashboards_id_put**](DashboardsV1beta2Api.md#v1beta2_dashboards_id_put) | **PUT** /v1beta2/dashboards/{id} | update a dashboard
 [**v1beta2_dashboards_post**](DashboardsV1beta2Api.md#v1beta2_dashboards_post) | **POST** /v1beta2/dashboards | create a dashboard
+
 
 # **v1beta2_dashboards_get**
 > list[DashboardDashboard] v1beta2_dashboards_get()
@@ -25,11 +26,10 @@ import swagger_client
 from swagger_client.rest import ApiException
 from pprint import pprint
 
-# Configure API key authorization: ApiKeyAuth
+# Configure HTTP basic authorization: BasicAuth
 configuration = swagger_client.Configuration()
-configuration.api_key['X-Api-Key'] = 'YOUR_API_KEY'
-# Uncomment below to setup prefix (e.g. Bearer) for API key, if needed
-# configuration.api_key_prefix['X-Api-Key'] = 'Bearer'
+configuration.username = 'YOUR_USERNAME'
+configuration.password = 'YOUR_PASSWORD'
 
 # create an instance of the API class
 api_instance = swagger_client.DashboardsV1beta2Api(swagger_client.ApiClient(configuration))
@@ -51,11 +51,11 @@ This endpoint does not need any parameter.
 
 ### Authorization
 
-[ApiKeyAuth](../README.md#ApiKeyAuth)
+[BasicAuth](../README.md#BasicAuth)
 
 ### HTTP request headers
 
- - **Content-Type**: Not defined
+ - **Content-Type**: application/json
  - **Accept**: application/json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
@@ -75,11 +75,10 @@ import swagger_client
 from swagger_client.rest import ApiException
 from pprint import pprint
 
-# Configure API key authorization: ApiKeyAuth
+# Configure HTTP basic authorization: BasicAuth
 configuration = swagger_client.Configuration()
-configuration.api_key['X-Api-Key'] = 'YOUR_API_KEY'
-# Uncomment below to setup prefix (e.g. Bearer) for API key, if needed
-# configuration.api_key_prefix['X-Api-Key'] = 'Bearer'
+configuration.username = 'YOUR_USERNAME'
+configuration.password = 'YOUR_PASSWORD'
 
 # create an instance of the API class
 api_instance = swagger_client.DashboardsV1beta2Api(swagger_client.ApiClient(configuration))
@@ -104,11 +103,11 @@ void (empty response body)
 
 ### Authorization
 
-[ApiKeyAuth](../README.md#ApiKeyAuth)
+[BasicAuth](../README.md#BasicAuth)
 
 ### HTTP request headers
 
- - **Content-Type**: Not defined
+ - **Content-Type**: application/json
  - **Accept**: application/json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
@@ -128,11 +127,10 @@ import swagger_client
 from swagger_client.rest import ApiException
 from pprint import pprint
 
-# Configure API key authorization: ApiKeyAuth
+# Configure HTTP basic authorization: BasicAuth
 configuration = swagger_client.Configuration()
-configuration.api_key['X-Api-Key'] = 'YOUR_API_KEY'
-# Uncomment below to setup prefix (e.g. Bearer) for API key, if needed
-# configuration.api_key_prefix['X-Api-Key'] = 'Bearer'
+configuration.username = 'YOUR_USERNAME'
+configuration.password = 'YOUR_PASSWORD'
 
 # create an instance of the API class
 api_instance = swagger_client.DashboardsV1beta2Api(swagger_client.ApiClient(configuration))
@@ -158,7 +156,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-[ApiKeyAuth](../README.md#ApiKeyAuth)
+[BasicAuth](../README.md#BasicAuth)
 
 ### HTTP request headers
 
@@ -168,7 +166,7 @@ Name | Type | Description  | Notes
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **v1beta2_dashboards_id_put**
-> DashboardDashboard v1beta2_dashboards_id_put(body, id)
+> DashboardDashboard v1beta2_dashboards_id_put(id, source)
 
 update a dashboard
 
@@ -182,20 +180,19 @@ import swagger_client
 from swagger_client.rest import ApiException
 from pprint import pprint
 
-# Configure API key authorization: ApiKeyAuth
+# Configure HTTP basic authorization: BasicAuth
 configuration = swagger_client.Configuration()
-configuration.api_key['X-Api-Key'] = 'YOUR_API_KEY'
-# Uncomment below to setup prefix (e.g. Bearer) for API key, if needed
-# configuration.api_key_prefix['X-Api-Key'] = 'Bearer'
+configuration.username = 'YOUR_USERNAME'
+configuration.password = 'YOUR_PASSWORD'
 
 # create an instance of the API class
 api_instance = swagger_client.DashboardsV1beta2Api(swagger_client.ApiClient(configuration))
-body = swagger_client.UpdateDashboardRequest() # UpdateDashboardRequest | update dashboard request parameters
 id = 'id_example' # str | dashboard ID
+source = swagger_client.UpdateDashboardRequest() # UpdateDashboardRequest | update dashboard request parameters
 
 try:
     # update a dashboard
-    api_response = api_instance.v1beta2_dashboards_id_put(body, id)
+    api_response = api_instance.v1beta2_dashboards_id_put(id, source)
     pprint(api_response)
 except ApiException as e:
     print("Exception when calling DashboardsV1beta2Api->v1beta2_dashboards_id_put: %s\n" % e)
@@ -205,8 +202,8 @@ except ApiException as e:
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **body** | [**UpdateDashboardRequest**](UpdateDashboardRequest.md)| update dashboard request parameters | 
  **id** | **str**| dashboard ID | 
+ **source** | [**UpdateDashboardRequest**](UpdateDashboardRequest.md)| update dashboard request parameters | 
 
 ### Return type
 
@@ -214,7 +211,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-[ApiKeyAuth](../README.md#ApiKeyAuth)
+[BasicAuth](../README.md#BasicAuth)
 
 ### HTTP request headers
 
@@ -224,7 +221,7 @@ Name | Type | Description  | Notes
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **v1beta2_dashboards_post**
-> DashboardDashboard v1beta2_dashboards_post(body)
+> DashboardDashboard v1beta2_dashboards_post(dashboard)
 
 create a dashboard
 
@@ -238,19 +235,18 @@ import swagger_client
 from swagger_client.rest import ApiException
 from pprint import pprint
 
-# Configure API key authorization: ApiKeyAuth
+# Configure HTTP basic authorization: BasicAuth
 configuration = swagger_client.Configuration()
-configuration.api_key['X-Api-Key'] = 'YOUR_API_KEY'
-# Uncomment below to setup prefix (e.g. Bearer) for API key, if needed
-# configuration.api_key_prefix['X-Api-Key'] = 'Bearer'
+configuration.username = 'YOUR_USERNAME'
+configuration.password = 'YOUR_PASSWORD'
 
 # create an instance of the API class
 api_instance = swagger_client.DashboardsV1beta2Api(swagger_client.ApiClient(configuration))
-body = swagger_client.CreateDashboardRequest() # CreateDashboardRequest | dashboard request parameters
+dashboard = swagger_client.CreateDashboardRequest() # CreateDashboardRequest | dashboard request parameters
 
 try:
     # create a dashboard
-    api_response = api_instance.v1beta2_dashboards_post(body)
+    api_response = api_instance.v1beta2_dashboards_post(dashboard)
     pprint(api_response)
 except ApiException as e:
     print("Exception when calling DashboardsV1beta2Api->v1beta2_dashboards_post: %s\n" % e)
@@ -260,7 +256,7 @@ except ApiException as e:
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **body** | [**CreateDashboardRequest**](CreateDashboardRequest.md)| dashboard request parameters | 
+ **dashboard** | [**CreateDashboardRequest**](CreateDashboardRequest.md)| dashboard request parameters | 
 
 ### Return type
 
@@ -268,7 +264,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-[ApiKeyAuth](../README.md#ApiKeyAuth)
+[BasicAuth](../README.md#BasicAuth)
 
 ### HTTP request headers
 

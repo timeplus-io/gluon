@@ -23,8 +23,8 @@ def test_create_requires_columns_settings_and_name(env):
         ExternalStream(env).add_column("raw", "string").add_settings("type", "kafka").create()
 
 
-def test_create_sends_columns_settings_and_description(env, api):
-    post = api(EXTERNAL, "v1beta2_external_streams_post", return_value="created")
+def test_create_sends_columns_settings_and_description(env, api, endpoint):
+    post = endpoint("POST", "/v1beta2/external_streams", return_value="created")
     stream = complete(env).add_settings("topic", "t").description("d")
     assert stream.create() is stream
     post.assert_called_once_with(

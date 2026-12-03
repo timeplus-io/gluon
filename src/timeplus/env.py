@@ -1,20 +1,28 @@
 import swagger_client
 
-WORKSPACE_LEN = 8
-APIKEY_LEN = 60
-DEV_ADDRESS = "https://dev.timeplus.cloud"
+# A self-hosted Timeplus Enterprise serves its API on port 8000, in a
+# workspace named "default".
+DEFAULT_ADDRESS = "http://localhost:8000"
+DEFAULT_WORKSPACE = "default"
 
 
 class Environment:
     def __init__(self):
         """Constructor"""
         self._configuration = swagger_client.Configuration()
-        self._workspace = None
-        self._address = "https://us.timeplus.cloud"
+        self._workspace = DEFAULT_WORKSPACE
+        self._address = DEFAULT_ADDRESS
+        self._configuration.host = f"{self._address}/{self._workspace}/api"
 
     def apikey(self, key):
         """
         Method to set the API key for the connection.
+
+        Timeplus Enterprise 3.5 and later can create API keys (they start
+        with "tpk_"). A key runs as the user who created it, limited to its
+        scopes: running SQL (`Query`, the DB API and SQLAlchemy) and ingesting
+        into streams (`Stream.ingest`). Other REST endpoints do not accept a
+        key; use `username()` and `password()` for those.
 
         Parameters:
         key: String - API key for the connection.
@@ -22,8 +30,8 @@ class Environment:
         Returns:
         Environment: The current Environment instance.
         """
-        if len(key) != APIKEY_LEN:
-            raise ValueError(f"The apikey should be {APIKEY_LEN} characters")
+        if not isinstance(key, str) or not key.strip():
+            raise ValueError("The apikey should be a non-empty string")
         self._configuration.api_key["X-Api-Key"] = key
         return self
 
@@ -32,7 +40,7 @@ class Environment:
         Method to set the workspace for the connection.
 
         Parameters:
-        name: String - Workspace name.
+        name: String - Workspace name. Timeplus Enterprise uses "default".
 
         Returns:
         Environment: The current Environment instance.

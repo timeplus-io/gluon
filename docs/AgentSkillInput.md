@@ -1,0 +1,13 @@
+# AgentSkillInput
+
+## Properties
+Name | Type | Description | Notes
+------------ | ------------- | ------------- | -------------
+**description** | **str** |  | [optional] 
+**files** | **dict(str, str)** |  | [optional] 
+**name** | **str** |  | [optional] 
+**scope** | **str** |  | [optional] 
+
+[[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
+
+

@@ -61,6 +61,12 @@ def test_connect_args_from_url():
     }
 
 
+def test_connect_args_scheme_from_the_url():
+    dialect = TimeplusDialect()
+    _, kwargs = dialect.create_connect_args(make_url("timeplus://user:secret@localhost:8000/default?scheme=http"))
+    assert (kwargs["scheme"], kwargs["host"], kwargs["port"], kwargs["path"]) == ("http", "localhost", 8000, "default")
+
+
 def test_connect_args_explicit_port_and_api_key_only():
     dialect = TimeplusDialect()
     _, kwargs = dialect.create_connect_args(make_url("timeplus://:apikey@host.example:8000/ws"))

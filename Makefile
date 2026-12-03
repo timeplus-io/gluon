@@ -2,10 +2,14 @@ VERSION = $(shell git describe --tags --abbrev=0 | sed -e "s/v//g")
 
 .PHONY: gen venv init build install lint format doc test test-unit test-functional test-docker test-all upload upload_test
 
+# swagger-codegen v2 command line. The client was generated with 2.4.54; to use
+# the jar directly: make gen SWAGGER_CODEGEN="java -jar swagger-codegen-cli-2.4.54.jar"
+SWAGGER_CODEGEN ?= swagger-codegen
+
 # Regenerate the REST client from spec/swagger.yaml, then re-apply the
 # hand patches the SDK depends on (see scripts/patch_generated.py).
 gen:
-	swagger-codegen generate -l python -i ./spec/swagger.yaml -o ./gen --api-package timeplus
+	$(SWAGGER_CODEGEN) generate -l python -i ./spec/swagger.yaml -o ./gen --api-package timeplus
 	rm -rf ./docs/ && cp -R ./gen/docs/ ./docs/
 	rm -rf ./src/swagger_client/ && cp -R ./gen/swagger_client/ ./src/swagger_client/
 	rm -rf ./tests/generated/ && cp -R ./gen/test/ ./tests/generated/

@@ -23,7 +23,7 @@ python -m bytewax.run "hackernews:run_hn_flow(0)"
 It will load ~100 items every 15 second and send the data to Proton.
 
 ```python
-flow.output("out", TimeplusOutput("https://us.timeplus.cloud","<wsId>","<apiKey>","hn"))
+flow.output("out", TimeplusOutput("http://localhost:8000","default","<apiKey>","hn"))
 ```
 `hn` is an example stream name. The `TimeplusOutput` will create the stream if it doesn't exist
 ```python

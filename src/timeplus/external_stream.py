@@ -1,6 +1,7 @@
 import swagger_client
 from swagger_client.rest import ApiException
 
+from . import unlisted
 from .error import TimeplusAPIError, raise_if_endpoint_missing
 
 
@@ -115,7 +116,13 @@ class ExternalStream:
             body["settings"] = self._settings
 
         try:
-            self._metadata = self._api_instance.v1beta2_external_streams_post(body)
+            self._metadata = unlisted.call_endpoint(
+                self._api_instance.api_client,
+                "POST",
+                "/v1beta2/external_streams",
+                body,
+                "ExternalStream",
+            )
             return self
         except ApiException as e:
             raise_if_endpoint_missing(e, "creating an external stream")

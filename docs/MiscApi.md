@@ -1,17 +1,18 @@
 # swagger_client.MiscApi
 
-All URIs are relative to *//us.timeplus.cloud/{workspace-id}/api*
+All URIs are relative to *http://localhost:8000/default/api*
 
 Method | HTTP request | Description
 ------------- | ------------- | -------------
 [**info_get**](MiscApi.md#info_get) | **GET** /info | get the version information
+
 
 # **info_get**
 > Info info_get()
 
 get the version information
 
-Get the version information of all Timeplus components.
+Get the version information of all Timeplus components. If any component is not available, the `version` of the component will be `unknown`. If timeplusd is not available, the status code will be `503`.
 
 ### Example
 ```python
@@ -21,11 +22,10 @@ import swagger_client
 from swagger_client.rest import ApiException
 from pprint import pprint
 
-# Configure API key authorization: ApiKeyAuth
+# Configure HTTP basic authorization: BasicAuth
 configuration = swagger_client.Configuration()
-configuration.api_key['X-Api-Key'] = 'YOUR_API_KEY'
-# Uncomment below to setup prefix (e.g. Bearer) for API key, if needed
-# configuration.api_key_prefix['X-Api-Key'] = 'Bearer'
+configuration.username = 'YOUR_USERNAME'
+configuration.password = 'YOUR_PASSWORD'
 
 # create an instance of the API class
 api_instance = swagger_client.MiscApi(swagger_client.ApiClient(configuration))
@@ -47,7 +47,7 @@ This endpoint does not need any parameter.
 
 ### Authorization
 
-[ApiKeyAuth](../README.md#ApiKeyAuth)
+[BasicAuth](../README.md#BasicAuth)
 
 ### HTTP request headers
 

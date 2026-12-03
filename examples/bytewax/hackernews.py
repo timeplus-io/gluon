@@ -76,5 +76,5 @@ def run_hn_flow(init_item):
     # traversal function to get the ultimate parent
     flow.map(key_on_parent)
 
-    flow.output("out", TimeplusOutput("https://us.timeplus.cloud","<wsId>","<apiKey>","hn"))
+    flow.output("out", TimeplusOutput("http://localhost:8000","default","<apiKey>","hn"))
     return flow

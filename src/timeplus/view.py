@@ -1,7 +1,8 @@
 from pprint import pprint
 import swagger_client
 from swagger_client.rest import ApiException
-from .error import TimeplusAPIError
+from . import unlisted
+from .error import TimeplusAPIError, raise_if_endpoint_missing
 
 
 class View:
@@ -120,12 +121,13 @@ class View:
             body["target_stream"] = self._target_stream
 
         try:
-            self._metadata = self._api_instance.v1beta2_views_post(body)
+            self._metadata = unlisted.call_endpoint(
+                self._api_instance.api_client, "POST", "/v1beta2/views", body, "View"
+            )
             return self
         except ApiException as e:
-            pprint(
-                "Exception when calling ViewsV1beta2Api->v1beta2_views_post: %s\n" % e
-            )
+            raise_if_endpoint_missing(e, "creating a view through the REST API")
+            pprint("Exception when calling POST /v1beta2/views: %s\n" % e)
             raise e
 
     def list(self):

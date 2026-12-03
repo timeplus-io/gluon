@@ -21,8 +21,8 @@ def test_metadata_is_none_before_create_or_get(env):
     assert Stream(env).name("s").metadata() is None
 
 
-def test_create_sends_only_what_was_set(env, api):
-    post = api(STREAMS, "v1beta2_streams_post", return_value="created")
+def test_create_sends_only_what_was_set(env, api, endpoint):
+    post = endpoint("POST", "/v1beta2/streams", return_value="created")
     stream = Stream(env).name("s").column("a", "integer").column("b", "string")
     assert stream.create() is stream
     body = post.call_args[0][0]
@@ -34,8 +34,8 @@ def test_create_sends_only_what_was_set(env, api):
     assert stream.metadata() == "created"
 
 
-def test_create_sends_every_option(env, api):
-    post = api(STREAMS, "v1beta2_streams_post")
+def test_create_sends_every_option(env, api, endpoint):
+    post = endpoint("POST", "/v1beta2/streams")
     (
         Stream(env)
         .name("s")
@@ -77,8 +77,8 @@ def test_event_time_cloumn_is_a_deprecated_alias(env):
         assert Stream(env).event_time_cloumn("ts")._event_time_column == "ts"
 
 
-def test_create_propagates_api_errors(env, api, http_error):
-    api(STREAMS, "v1beta2_streams_post", side_effect=http_error(400, b"exists"))
+def test_create_propagates_api_errors(env, api, http_error, endpoint):
+    endpoint("POST", "/v1beta2/streams", side_effect=http_error(400, b"exists"))
     with pytest.raises(ApiException):
         Stream(env).name("s").column("a", "integer").create()
 
@@ -112,28 +112,28 @@ def test_get_missing_stream_raises_timeplus_api_error(env, api, http_error):
 def test_ingest_columns_keyword(env, api):
     post = api(STREAMS, "v1beta2_streams_name_ingest_post")
     Stream(env).name("s").ingest(columns=["id", "name"], rows=[[1, "a"]])
-    body, name = post.call_args[0]
-    assert (body.columns, body.data, name) == (["id", "name"], [[1, "a"]], "s")
+    sent = post.call_args[1]
+    assert (sent["query"].columns, sent["query"].data, sent["name"]) == (["id", "name"], [[1, "a"]], "s")
 
 
 def test_ingest_positional(env, api):
     post = api(STREAMS, "v1beta2_streams_name_ingest_post")
     Stream(env).name("s").ingest(["id"], [[1]])
-    assert post.call_args[0][0].columns == ["id"]
+    assert post.call_args[1]["query"].columns == ["id"]
 
 
 def test_ingest_colums_is_a_deprecated_alias(env, api):
     post = api(STREAMS, "v1beta2_streams_name_ingest_post")
     with pytest.warns(DeprecationWarning, match="columns"):
         Stream(env).name("s").ingest(colums=["id"], rows=[[2]])
-    assert post.call_args[0][0].columns == ["id"]
+    assert post.call_args[1]["query"].columns == ["id"]
 
 
 @pytest.mark.parametrize("format", ["raw", "lines", "streaming"])
 def test_ingest_text_payload(env, api, format):
     post = api(STREAMS, "v1beta2_streams_name_ingest_post")
     Stream(env).name("s").ingest(payload='{"a": 1}', format=format)
-    post.assert_called_once_with(body='{"a": 1}', name="s", format=format)
+    post.assert_called_once_with(name="s", query='{"a": 1}', format=format)
 
 
 def test_ingest_propagates_api_errors(env, api, http_error):

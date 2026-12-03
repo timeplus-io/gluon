@@ -10,7 +10,7 @@ from unittest import mock
 import pytest
 
 import swagger_client
-from timeplus import Environment
+from timeplus import Environment, unlisted
 
 
 @pytest.fixture(autouse=True)
@@ -65,6 +65,28 @@ def api(monkeypatch):
     def patch(api_class, method, **kwargs):
         fake = mock.Mock(**kwargs)
         monkeypatch.setattr(api_class, method, fake)
+        return fake
+
+    return patch
+
+
+@pytest.fixture
+def endpoint(monkeypatch):
+    """Mock an endpoint the wrappers call directly because the spec no longer lists it.
+
+        post = endpoint("POST", "/v1beta2/streams", return_value=...)
+
+    The returned mock is called with the request body (or nothing, if there is none).
+    """
+
+    def patch(method, path, **kwargs):
+        fake = mock.Mock(**kwargs)
+
+        def call(api_client, called_method, called_path, body=None, response_type="object"):
+            assert (called_method, called_path) == (method, path)
+            return fake() if body is None else fake(body)
+
+        monkeypatch.setattr(unlisted, "call_endpoint", call)
         return fake
 
     return patch

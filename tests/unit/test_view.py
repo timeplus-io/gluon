@@ -17,24 +17,24 @@ def test_create_requires_name_and_query(env):
         View(env).query("select 1").create()
 
 
-def test_create_plain_view_sends_name_and_query_only(env, api):
-    post = api(VIEWS, "v1beta2_views_post", return_value="created")
+def test_create_plain_view_sends_name_and_query_only(env, api, endpoint):
+    post = endpoint("POST", "/v1beta2/views", return_value="created")
     view = View(env).name("v").query("select 1")
     assert view.create() is view
     post.assert_called_once_with({"name": "v", "query": "select 1"})
     assert view.metadata() == "created"
 
 
-def test_create_materialized_view_with_target_and_description(env, api):
-    post = api(VIEWS, "v1beta2_views_post")
+def test_create_materialized_view_with_target_and_description(env, api, endpoint):
+    post = endpoint("POST", "/v1beta2/views")
     View(env).name("mv").query("select 1").materialized(True).target_stream("t").description("d").create()
     post.assert_called_once_with(
         {"name": "mv", "query": "select 1", "materialized": True, "target_stream": "t", "description": "d"}
     )
 
 
-def test_create_propagates_api_errors(env, api, http_error):
-    api(VIEWS, "v1beta2_views_post", side_effect=http_error(500, b"no target"))
+def test_create_propagates_api_errors(env, api, http_error, endpoint):
+    endpoint("POST", "/v1beta2/views", side_effect=http_error(500, b"no target"))
     with pytest.raises(ApiException):
         View(env).name("v").query("select 1").create()
 

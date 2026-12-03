@@ -4,7 +4,7 @@ import time
 from timeplus import Query
 
 
-def test_query_with_stream(test_environment, test_stream):
+def test_query_with_stream(test_environment, test_stream, wait_until):
     # Test the Query object with stream
     query = (
         Query(env=test_environment)
@@ -14,8 +14,7 @@ def test_query_with_stream(test_environment, test_stream):
 
     query_id = query.id()
 
-    query_list = Query(env=test_environment).list()
-    assert query_id in [q.id for q in query_list]
+    assert wait_until(lambda: query_id in [q.id for q in Query(env=test_environment).list()])
 
     metadata = query.metadata()
     assert "name" in metadata
