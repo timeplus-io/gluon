@@ -20,6 +20,8 @@ class Stream:
             swagger_client.ApiClient(self._configuration)
         )
         self._body = None
+        self._name = None
+        self._metadata = None
         self._columns = None
 
         self._event_time_timezone = None

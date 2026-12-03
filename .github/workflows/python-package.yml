@@ -1,5 +1,10 @@
-# This workflow will install Python dependencies, run tests and lint with a variety of Python versions
-# For more information see: https://help.github.com/actions/language-and-framework-guides/using-python-with-github-actions
+# Lint, build and test the SDK.
+#
+# - unit:       no server, no network; gates every push and pull request.
+# - functional: runs against Timeplus Enterprise in a Docker container on the
+#               runner. The image tag comes from the TIMEPLUS_VERSION
+#               repository secret; without it (for example on pull requests
+#               from forks, which get no secrets) the `latest` tag is used.
 
 name: Python package
 
@@ -12,7 +17,7 @@ on:
     branches: [develop]
 
 jobs:
-  build:
+  unit:
     # ubuntu-latest no longer provides Python 3.9
     runs-on: ubuntu-24.04
     strategy:
@@ -43,16 +48,31 @@ jobs:
       - name: Build and Install
         run: |
           make install VERSION=${{ steps.version.outputs.git_tag }}
-      - name: Test with pytest
-        env:
-          TIMEPLUS_API_KEY: ${{ secrets.TIMEPLUS_API_KEY }}
-          TIMEPLUS_HOST: ${{ secrets.TIMEPLUS_HOST }}
-          TIMEPLUS_WORKSPACE: ${{ secrets.TIMEPLUS_WORKSPACE }}
-          TIMEPLUS_REPLICATION_NUMBER: 3
+      - name: Unit tests
         run: |
-          make test
+          make test-unit
       - name: Upload package
         uses: actions/upload-artifact@v4
         with:
           name: gluon python package
           path: ./dist
+
+  functional:
+    needs: unit
+    runs-on: ubuntu-24.04
+    env:
+      TIMEPLUS_VERSION: ${{ secrets.TIMEPLUS_VERSION || 'latest' }}
+
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+      - name: Functional tests against Timeplus Enterprise in Docker
+        run: |
+          make test-docker

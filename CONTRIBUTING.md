@@ -5,10 +5,12 @@
 ```
 src/timeplus/         hand-written SDK (REST resource wrappers, DB API, SQLAlchemy dialect)
 src/swagger_client/   REST client generated from spec/swagger.yaml -- do not edit by hand
-tests/                integration tests (need a Timeplus server)
+tests/unit/           unit tests: no server, no network (the REST client is mocked)
+tests/functional/     functional tests: run against a deployed Timeplus
 tests/generated/      test stubs from the generator; kept, not run
 docs/                 generated API reference
 scripts/              patch_generated.py: re-applies the SDK's patches to the generated client
+                      functional_test_docker.sh: runs the functional tests against Docker
 spec/swagger.yaml     Timeplus REST API spec the client is generated from
 examples/             sample code
 ```
@@ -45,21 +47,49 @@ The generated client is neither linted nor formatted.
 
 ## Tests
 
-The tests create and delete real streams, so they need a Timeplus server:
+There are two suites.
+
+**Unit tests** (`tests/unit/`) have no external dependency. The generated REST
+client, or urllib3 underneath it, is mocked, and a fixture fails any test that
+tries to open a socket. Every change to `src/timeplus/` should come with one.
+
+```bash
+make test                                   # unit tests (same as make test-unit)
+pytest tests/unit/test_dbapi.py -k <name>   # one test
+```
+
+**Functional tests** (`tests/functional/`) create and delete real streams on a
+running Timeplus. The simplest way to run them needs only Docker:
+
+```bash
+make test-docker                            # start Timeplus Enterprise (latest) in Docker, test, remove it
+TIMEPLUS_VERSION=3.5.1-rc.2 make test-docker
+scripts/functional_test_docker.sh -k view   # extra arguments go to pytest
+```
+
+To run them against a server you already have, set these variables; without
+`TIMEPLUS_HOST` the tests are skipped:
 
 | Variable | Meaning |
 |----------|---------|
 | `TIMEPLUS_HOST` | server URL, including the scheme |
 | `TIMEPLUS_WORKSPACE` | workspace id |
 | `TIMEPLUS_API_KEY` | API key; or use `TIMEPLUS_USERNAME` and `TIMEPLUS_PASSWORD` |
-| `TIMEPLUS_REPLICATION_NUMBER` | replication factor for test streams (required; CI uses 3) |
-| `TIMEPLUS_SQLALCHEMY_SCHEMA` | used by the SQLAlchemy tests |
+| `TIMEPLUS_REPLICATION_NUMBER` | replication factor for test streams (default 1; CI uses 3) |
 
 ```bash
-make test                                   # all tests
-pytest tests/test_stream.py -k <name>       # one test
-pytest tests/test_no_server.py tests/test_generated_patches.py   # need no server
+make test-functional                        # functional tests, against TIMEPLUS_HOST
+make test-all                               # unit + functional against TIMEPLUS_HOST
 ```
+
+A functional test that calls an endpoint the server does not serve is skipped,
+not failed. Rows read back from a multi-shard stream have no fixed order, so
+assert that rows are present, not where they are.
+
+CI runs the unit tests on every push and pull request, then `make test-docker`
+as a separate job. The image tag comes from the `TIMEPLUS_VERSION` repository
+secret (Settings > Secrets and variables > Actions); if it is not set, the
+`latest` tag is used.
 
 Files matching `env*.sh` are gitignored; keep your local settings there.
 
@@ -69,7 +99,7 @@ Files matching `env*.sh` are gitignored; keep your local settings there.
 2. Run `make gen`. This needs the `swagger-codegen` (v2) CLI. It regenerates
    `src/swagger_client/`, `tests/generated/` and `docs/`, then runs
    `scripts/patch_generated.py`.
-3. Run `make test`, then `make format`.
+3. Run `make test` and `make test-functional`, then `make format`.
 
 ### Patches to the generated client
 
@@ -92,7 +122,7 @@ To change the generated client, add a patch to that script; never edit
 
 If the generator's output changes so that a patch no longer applies, the
 script fails with an error naming the patch; update the script rather than
-editing the generated file. `tests/test_generated_patches.py` fails if the
+editing the generated file. `tests/unit/test_generated_patches.py` fails if the
 client is ever committed without the patches.
 
 ## Release
