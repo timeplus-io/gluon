@@ -102,7 +102,7 @@ class Connection(object):
 
     def __init__(
         self,
-        address="https://us.timeplus.cloud",
+        address="http://localhost:8000",
         apikey=None,
         workspace=None,
         username=None,
@@ -112,7 +112,7 @@ class Connection(object):
         Constructor for the Connection class.
 
         Parameters:
-        address: String - Server address. Default is "https://us.timeplus.cloud".
+        address: String - Server address. Default is "http://localhost:8000".
         apikey: String - API key for the connection. Default is None.
         workspace: String - Workspace for the connection. Default is None.
         username: String - username for the connection. Default is None.
@@ -122,7 +122,9 @@ class Connection(object):
         if os.environ.get("TIMEPLUS_SQLALCHEMY_SCHEMA") == "http":
             address = address.replace("https://", "http://")
 
-        self.env = Environment().address(address).workspace(workspace)
+        self.env = Environment().address(address)
+        if workspace:
+            self.env.workspace(workspace)
 
         if apikey is not None:
             self.env.apikey(apikey)
@@ -263,11 +265,7 @@ class Cursor(object):
         """
         sql = apply_parameters(operation, parameters)
         try:
-            analyze_result = Query(env=self.env).sql(query=sql).analyze()
-
-            self._is_streaming = analyze_result.is_streaming
-            self._query_type = analyze_result.query_type
-
+            self._analyze(sql)
             self._run_stream_query(sql)
         except ApiException as e:
             raise DatabaseError(str(e)) from e
@@ -278,6 +276,25 @@ class Cursor(object):
         else:
             self._results = self._stream_query_iter()
         return self
+
+    def _analyze(self, sql):
+        """Record whether the statement is streaming and what kind it is.
+
+        This is informational only. An API key is not allowed to call the
+        analyze endpoint (the server answers 401 or 403), so in that case the
+        statement is simply run without it; the query itself still has to
+        pass authentication.
+        """
+        self._is_streaming = None
+        self._query_type = None
+        try:
+            analyze_result = Query(env=self.env).sql(query=sql).analyze()
+        except ApiException as e:
+            if e.status in (401, 403):
+                return
+            raise
+        self._is_streaming = analyze_result.is_streaming
+        self._query_type = analyze_result.query_type
 
     @check_closed
     def executemany(self, operation, seq_of_parameters=None):

@@ -3,7 +3,8 @@ from pprint import pprint
 import swagger_client
 from swagger_client.rest import ApiException
 
-from .error import TimeplusAPIError
+from . import unlisted
+from .error import TimeplusAPIError, raise_if_endpoint_missing
 
 
 class Stream:
@@ -159,13 +160,17 @@ class Stream:
         body["engine"] = self._engine if self._engine else None
 
         try:
-            self._metadata = self._api_instance.v1beta2_streams_post(body)
+            self._metadata = unlisted.call_endpoint(
+                self._api_instance.api_client,
+                "POST",
+                "/v1beta2/streams",
+                body,
+                "Stream",
+            )
             return self
         except ApiException as e:
-            pprint(
-                "Exception when calling StreamsV1beta2Api->v1beta2_streams_post: %s\n"
-                % e
-            )
+            raise_if_endpoint_missing(e, "creating a stream through the REST API")
+            pprint("Exception when calling POST /v1beta2/streams: %s\n" % e)
             raise e
 
     def list(self):
@@ -257,7 +262,9 @@ class Stream:
         if format == "compact":
             body = swagger_client.IngestData(columns, rows)
             try:
-                self._api_instance.v1beta2_streams_name_ingest_post(body, self._name)
+                self._api_instance.v1beta2_streams_name_ingest_post(
+                    name=self._name, query=body
+                )
             except ApiException as e:
                 pprint(
                     "Exception when calling StreamsV1beta2Api->v1beta2_streams_name_ingest_post: %s\n"
@@ -267,7 +274,7 @@ class Stream:
         else:
             try:
                 self._api_instance.v1beta2_streams_name_ingest_post(
-                    body=payload, name=self._name, format=format
+                    name=self._name, query=payload, format=format
                 )
             except ApiException as e:
                 pprint(

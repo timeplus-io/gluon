@@ -2,6 +2,7 @@ from pprint import pprint
 import swagger_client
 from swagger_client.rest import ApiException
 
+from . import unlisted
 from .error import raise_if_endpoint_missing
 
 
@@ -15,26 +16,27 @@ class Alert:
         """
         self._env = env
         self._configuration = self._env._conf()
-        self._api_instance = swagger_client.AlertsV1beta2Api(
-            swagger_client.ApiClient(self._configuration)
-        )
+        self._api_client = swagger_client.ApiClient(self._configuration)
 
     def list(self):
         """
         Fetches a list of all Alerts.
 
+        The alert endpoints are no longer part of the Timeplus REST API; a
+        server without them makes this raise `EndpointNotFoundError`.
+
         Returns:
-        List: A list of all Alerts.
+        List: A list of all Alerts, each a dict.
 
         Raises:
         ApiException: If an error occurs during the API call.
         """
         try:
-            list_response = self._api_instance.v1beta2_alerts_get()
+            list_response = unlisted.call_endpoint(
+                self._api_client, "GET", "/v1beta2/alerts", response_type="list[object]"
+            )
             return list_response
         except ApiException as e:
             raise_if_endpoint_missing(e, "listing alerts")
-            pprint(
-                "Exception when calling AlertsV1beta2Api->v1beta2_alerts_get: %s\n" % e
-            )
+            pprint("Exception when calling GET /v1beta2/alerts: %s\n" % e)
             raise e

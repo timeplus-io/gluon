@@ -131,7 +131,8 @@ class TimeplusDialect(default.DefaultDialect):
             "user": url.username or None,
             "password": url.password or None,
             "path": url.database,
-            "scheme": self.scheme,
+            # "?scheme=http" for a server without TLS; https otherwise
+            "scheme": url.query.get("scheme", self.scheme),
             "context": self.context,
         }
         return ([], kwargs)

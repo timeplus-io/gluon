@@ -73,14 +73,18 @@ To run them against a server you already have, set these variables; without
 | Variable | Meaning |
 |----------|---------|
 | `TIMEPLUS_HOST` | server URL, including the scheme |
-| `TIMEPLUS_WORKSPACE` | workspace id |
-| `TIMEPLUS_API_KEY` | API key; or use `TIMEPLUS_USERNAME` and `TIMEPLUS_PASSWORD` |
+| `TIMEPLUS_WORKSPACE` | workspace, `default` on Timeplus Enterprise |
+| `TIMEPLUS_USERNAME`, `TIMEPLUS_PASSWORD` | the user to run the tests as |
 | `TIMEPLUS_REPLICATION_NUMBER` | replication factor for test streams (default 1; CI uses 3) |
 
 ```bash
 make test-functional                        # functional tests, against TIMEPLUS_HOST
 make test-all                               # unit + functional against TIMEPLUS_HOST
 ```
+
+The suite needs a username and password, because an API key only reaches the
+query and ingest endpoints. `tests/functional/test_api_key.py` creates its own
+key and is skipped on a server older than Timeplus Enterprise 3.5.
 
 A functional test that calls an endpoint the server does not serve is skipped,
 not failed. Rows read back from a multi-shard stream have no fixed order, so
@@ -95,27 +99,44 @@ Files matching `env*.sh` are gitignored; keep your local settings there.
 
 ## Updating the REST API
 
-1. Replace `spec/swagger.yaml` with the latest neutron API spec.
-2. Run `make gen`. This needs the `swagger-codegen` (v2) CLI. It regenerates
-   `src/swagger_client/`, `tests/generated/` and `docs/`, then runs
-   `scripts/patch_generated.py`.
-3. Run `make test` and `make test-functional`, then `make format`.
+1. Replace `spec/swagger.yaml` with the latest neutron API spec
+   (`docs/swagger.yaml` in the neutron repository).
+2. Run `make gen`. This needs the `swagger-codegen` v2 CLI; the client in the
+   repository was generated with 2.4.54. To use the jar from Maven Central
+   instead of an installed command:
+   `make gen SWAGGER_CODEGEN="java -jar swagger-codegen-cli-2.4.54.jar"`.
+   It regenerates `src/swagger_client/`, `tests/generated/` and `docs/`, then
+   runs `scripts/patch_generated.py`.
+3. Run `make test` and `make test-docker`, then `make format`.
+
+If the new spec drops an endpoint a wrapper in `src/timeplus/` uses, the
+generated method disappears. Servers usually keep serving the endpoint for a
+while, so call it through `timeplus.unlisted.call_endpoint` and turn the
+router's 404 into `EndpointNotFoundError` with `raise_if_endpoint_missing`.
+Creating a stream, view, external stream or schema and listing alerts work
+this way today.
 
 ### Patches to the generated client
 
 The SDK depends on a few changes to the generator's output. They live in
 `scripts/patch_generated.py`, which `make gen` runs automatically:
 
+- **API package imports**: the generator writes the API classes to
+  `swagger_client/timeplus/` but imports them as `timeplus`, which is the SDK;
+  the imports are pointed at `swagger_client.timeplus`.
 - **Streaming queries**: `v1beta2_queries_post` defaults `_preload_content` to
   `False`, so `timeplus.Query` can stream results from the raw response.
 - **String bodies**: `rest.py` sends a `str` body as-is instead of JSON-encoding
   it again.
-- **Username/password auth**: `api_client.py` sends an HTTP Basic
-  `Authorization` header, and its `__del__` no longer raises at interpreter exit.
-- **Fields the server omits**: the setters for alert `trigger_query` and
-  `resolve_query`, query result `header`, and several view fields
-  (`materialized`, `target_stream`, `ttl`, ...) accept `None`.
-- **Stream mode**: an empty `mode` is accepted.
+- **No validation of responses**: `Configuration.client_side_validation` is
+  off. The spec marks response fields as required or as enums that the server
+  omits or extends (a view without `target_stream`, a stream with an empty
+  `mode`), and the generated setters would raise while reading a response.
+- **Credentials on every call**: the configured API key or username and
+  password are sent to every endpoint that needs authentication, not only the
+  kinds the spec lists for it, so the server answers a key it does not accept
+  with its own 403 message instead of a bare 401.
+- **`ApiClient.__del__`** no longer raises at interpreter exit.
 
 To change the generated client, add a patch to that script; never edit
 `src/swagger_client/` directly.

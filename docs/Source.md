@@ -13,9 +13,10 @@ Name | Type | Description | Notes
 **name** | **str** |  | 
 **properties** | **dict(str, object)** | Additional properties of the source | 
 **start_time** | **int** | Unix timestamp when the source get started | 
-**status** | **str** |  | 
+**status** | [**QueryStatus**](QueryStatus.md) |  | 
 **stream** | **str** | The name of the target stream that this source writes to. | 
 **type** | **str** | Type of the source | 
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
+
 

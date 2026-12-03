@@ -1,6 +1,6 @@
 # swagger_client.SavedQueriesV1beta2Api
 
-All URIs are relative to *//us.timeplus.cloud/{workspace-id}/api*
+All URIs are relative to *http://localhost:8000/default/api*
 
 Method | HTTP request | Description
 ------------- | ------------- | -------------
@@ -9,6 +9,7 @@ Method | HTTP request | Description
 [**v1beta2_savedqueries_id_get**](SavedQueriesV1beta2Api.md#v1beta2_savedqueries_id_get) | **GET** /v1beta2/savedqueries/{id} | get a saved query
 [**v1beta2_savedqueries_id_put**](SavedQueriesV1beta2Api.md#v1beta2_savedqueries_id_put) | **PUT** /v1beta2/savedqueries/{id} | update a saved query
 [**v1beta2_savedqueries_post**](SavedQueriesV1beta2Api.md#v1beta2_savedqueries_post) | **POST** /v1beta2/savedqueries | create an saved query
+
 
 # **v1beta2_savedqueries_get**
 > list[SavedQuery] v1beta2_savedqueries_get()
@@ -25,11 +26,10 @@ import swagger_client
 from swagger_client.rest import ApiException
 from pprint import pprint
 
-# Configure API key authorization: ApiKeyAuth
+# Configure HTTP basic authorization: BasicAuth
 configuration = swagger_client.Configuration()
-configuration.api_key['X-Api-Key'] = 'YOUR_API_KEY'
-# Uncomment below to setup prefix (e.g. Bearer) for API key, if needed
-# configuration.api_key_prefix['X-Api-Key'] = 'Bearer'
+configuration.username = 'YOUR_USERNAME'
+configuration.password = 'YOUR_PASSWORD'
 
 # create an instance of the API class
 api_instance = swagger_client.SavedQueriesV1beta2Api(swagger_client.ApiClient(configuration))
@@ -51,7 +51,7 @@ This endpoint does not need any parameter.
 
 ### Authorization
 
-[ApiKeyAuth](../README.md#ApiKeyAuth)
+[BasicAuth](../README.md#BasicAuth)
 
 ### HTTP request headers
 
@@ -75,11 +75,10 @@ import swagger_client
 from swagger_client.rest import ApiException
 from pprint import pprint
 
-# Configure API key authorization: ApiKeyAuth
+# Configure HTTP basic authorization: BasicAuth
 configuration = swagger_client.Configuration()
-configuration.api_key['X-Api-Key'] = 'YOUR_API_KEY'
-# Uncomment below to setup prefix (e.g. Bearer) for API key, if needed
-# configuration.api_key_prefix['X-Api-Key'] = 'Bearer'
+configuration.username = 'YOUR_USERNAME'
+configuration.password = 'YOUR_PASSWORD'
 
 # create an instance of the API class
 api_instance = swagger_client.SavedQueriesV1beta2Api(swagger_client.ApiClient(configuration))
@@ -104,7 +103,7 @@ void (empty response body)
 
 ### Authorization
 
-[ApiKeyAuth](../README.md#ApiKeyAuth)
+[BasicAuth](../README.md#BasicAuth)
 
 ### HTTP request headers
 
@@ -128,11 +127,10 @@ import swagger_client
 from swagger_client.rest import ApiException
 from pprint import pprint
 
-# Configure API key authorization: ApiKeyAuth
+# Configure HTTP basic authorization: BasicAuth
 configuration = swagger_client.Configuration()
-configuration.api_key['X-Api-Key'] = 'YOUR_API_KEY'
-# Uncomment below to setup prefix (e.g. Bearer) for API key, if needed
-# configuration.api_key_prefix['X-Api-Key'] = 'Bearer'
+configuration.username = 'YOUR_USERNAME'
+configuration.password = 'YOUR_PASSWORD'
 
 # create an instance of the API class
 api_instance = swagger_client.SavedQueriesV1beta2Api(swagger_client.ApiClient(configuration))
@@ -158,7 +156,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-[ApiKeyAuth](../README.md#ApiKeyAuth)
+[BasicAuth](../README.md#BasicAuth)
 
 ### HTTP request headers
 
@@ -168,7 +166,7 @@ Name | Type | Description  | Notes
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **v1beta2_savedqueries_id_put**
-> SavedQuery v1beta2_savedqueries_id_put(body, id)
+> SavedQuery v1beta2_savedqueries_id_put(id, source)
 
 update a saved query
 
@@ -182,20 +180,19 @@ import swagger_client
 from swagger_client.rest import ApiException
 from pprint import pprint
 
-# Configure API key authorization: ApiKeyAuth
+# Configure HTTP basic authorization: BasicAuth
 configuration = swagger_client.Configuration()
-configuration.api_key['X-Api-Key'] = 'YOUR_API_KEY'
-# Uncomment below to setup prefix (e.g. Bearer) for API key, if needed
-# configuration.api_key_prefix['X-Api-Key'] = 'Bearer'
+configuration.username = 'YOUR_USERNAME'
+configuration.password = 'YOUR_PASSWORD'
 
 # create an instance of the API class
 api_instance = swagger_client.SavedQueriesV1beta2Api(swagger_client.ApiClient(configuration))
-body = swagger_client.CreateSavedQueryRequest() # CreateSavedQueryRequest | update saved query request parameters
 id = 'id_example' # str | saved query ID
+source = swagger_client.CreateSavedQueryRequest() # CreateSavedQueryRequest | update saved query request parameters
 
 try:
     # update a saved query
-    api_response = api_instance.v1beta2_savedqueries_id_put(body, id)
+    api_response = api_instance.v1beta2_savedqueries_id_put(id, source)
     pprint(api_response)
 except ApiException as e:
     print("Exception when calling SavedQueriesV1beta2Api->v1beta2_savedqueries_id_put: %s\n" % e)
@@ -205,8 +202,8 @@ except ApiException as e:
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **body** | [**CreateSavedQueryRequest**](CreateSavedQueryRequest.md)| update saved query request parameters | 
  **id** | **str**| saved query ID | 
+ **source** | [**CreateSavedQueryRequest**](CreateSavedQueryRequest.md)| update saved query request parameters | 
 
 ### Return type
 
@@ -214,7 +211,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-[ApiKeyAuth](../README.md#ApiKeyAuth)
+[BasicAuth](../README.md#BasicAuth)
 
 ### HTTP request headers
 
@@ -224,7 +221,7 @@ Name | Type | Description  | Notes
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **v1beta2_savedqueries_post**
-> SavedQuery v1beta2_savedqueries_post(body)
+> SavedQuery v1beta2_savedqueries_post(savedquery)
 
 create an saved query
 
@@ -238,19 +235,18 @@ import swagger_client
 from swagger_client.rest import ApiException
 from pprint import pprint
 
-# Configure API key authorization: ApiKeyAuth
+# Configure HTTP basic authorization: BasicAuth
 configuration = swagger_client.Configuration()
-configuration.api_key['X-Api-Key'] = 'YOUR_API_KEY'
-# Uncomment below to setup prefix (e.g. Bearer) for API key, if needed
-# configuration.api_key_prefix['X-Api-Key'] = 'Bearer'
+configuration.username = 'YOUR_USERNAME'
+configuration.password = 'YOUR_PASSWORD'
 
 # create an instance of the API class
 api_instance = swagger_client.SavedQueriesV1beta2Api(swagger_client.ApiClient(configuration))
-body = swagger_client.CreateSavedQueryRequest() # CreateSavedQueryRequest | saved query parameters
+savedquery = swagger_client.CreateSavedQueryRequest() # CreateSavedQueryRequest | saved query parameters
 
 try:
     # create an saved query
-    api_response = api_instance.v1beta2_savedqueries_post(body)
+    api_response = api_instance.v1beta2_savedqueries_post(savedquery)
     pprint(api_response)
 except ApiException as e:
     print("Exception when calling SavedQueriesV1beta2Api->v1beta2_savedqueries_post: %s\n" % e)
@@ -260,7 +256,7 @@ except ApiException as e:
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **body** | [**CreateSavedQueryRequest**](CreateSavedQueryRequest.md)| saved query parameters | 
+ **savedquery** | [**CreateSavedQueryRequest**](CreateSavedQueryRequest.md)| saved query parameters | 
 
 ### Return type
 
@@ -268,7 +264,7 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-[ApiKeyAuth](../README.md#ApiKeyAuth)
+[BasicAuth](../README.md#BasicAuth)
 
 ### HTTP request headers
 

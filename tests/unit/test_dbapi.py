@@ -78,12 +78,17 @@ def test_connect_with_username_and_password():
 
 
 def test_connect_with_password_only_uses_it_as_api_key():
-    key = "k" * 60
-    conn = connect(host="us.timeplus.cloud", password=key, path="ws")
+    key = "tpk_abcdefghijkl_secret"
+    conn = connect(host="host.example", port=8000, scheme="http", password=key, path="default")
     conf = conn.env._conf()
-    assert conf.host == "https://us.timeplus.cloud:443/ws/api"
+    assert conf.host == "http://host.example:8000/default/api"
     assert conf.api_key["X-Api-Key"] == key
     assert not conf.username
+
+
+def test_connect_without_a_path_uses_the_default_workspace():
+    conn = connect(host="host.example", user="u", password="p")
+    assert conn.env._conf().host == "https://host.example:443/default/api"
 
 
 def test_connect_scheme_override_from_environment(monkeypatch):
@@ -232,6 +237,32 @@ def test_close_cancels_the_running_query(run, select_body, api):
     cancel.assert_called_once_with(id="q1")
     with pytest.raises(Error, match="Cursor already closed"):
         cursor.fetchall()
+
+
+def test_execute_with_an_api_key_runs_without_analyze(env, api, select_body, http_error):
+    # an API key may run SQL but may not call the analyze endpoint
+    forbidden = http_error(403, b'{"code":403,"message":"this endpoint is outside the api key\'s scope"}')
+    api(QUERIES, "v1beta2_sqlanalyze_post", side_effect=forbidden)
+    post = api(QUERIES, "v1beta2_queries_post", return_value=select_body)
+    cursor = Cursor(env).execute("select a, b from table(s)")
+    assert post.call_args[0][0].sql == "select a, b from table(s)"
+    assert [tuple(r) for r in cursor.fetchall()] == [(1, "x"), (2, "y"), (3, "z")]
+
+
+def test_execute_forbidden_query_still_fails(env, api, http_error):
+    # 403 from the query itself (for example DDL with a query-scope key) is a real error
+    api(QUERIES, "v1beta2_sqlanalyze_post", side_effect=http_error(403, b"{}"))
+    api(QUERIES, "v1beta2_queries_post", side_effect=http_error(403, b'{"message":"query scope"}'))
+    with pytest.raises(DatabaseError, match="403"):
+        Cursor(env).execute("create stream s (a int32)")
+
+
+def test_analyze_errors_other_than_forbidden_fail(env, api, http_error):
+    api(QUERIES, "v1beta2_sqlanalyze_post", side_effect=http_error(400, b'{"message":"syntax"}'))
+    post = api(QUERIES, "v1beta2_queries_post")
+    with pytest.raises(DatabaseError, match="400"):
+        Cursor(env).execute("selec 1")
+    post.assert_not_called()
 
 
 def test_execute_failure_raises_database_error(env):

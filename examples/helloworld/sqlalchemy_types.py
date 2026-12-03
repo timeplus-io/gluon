@@ -1,16 +1,38 @@
 import os
 from sqlalchemy import create_engine, text
-from sqlalchemy.dialects import registry
 
-registry.register("timeplus", "timeplus.sqlalchemy", "TimeplusDialect")
+from urllib.parse import urlparse
 
+from sqlalchemy.engine import URL
+
+# Connection settings. Authenticate with a username and password, or with an
+# API key (Timeplus Enterprise 3.5 and later).
+address = os.environ.get("TIMEPLUS_HOST", "http://localhost:8000")
+workspace = os.environ.get("TIMEPLUS_WORKSPACE", "default")
+username = os.environ.get("TIMEPLUS_USERNAME")
+password = os.environ.get("TIMEPLUS_PASSWORD")
 api_key = os.environ.get("TIMEPLUS_API_KEY")
-api_address = "dev.timeplus.cloud"
-port = 443
-workspace = os.environ.get("TIMEPLUS_WORKSPACE") or "tp-demo"
 
-engine = create_engine(
-    f"timeplus://:{api_key}@{api_address}:{port}/{workspace}")
+url = urlparse(address)
+port = url.port or (443 if url.scheme == "https" else 80)
+# URL.create escapes special characters in the password; "scheme" selects http or https
+if api_key:
+    # API key: needs the query scope. Table reflection is not available with a key.
+    engine_url = URL.create(
+        "timeplus", password=api_key, host=url.hostname, port=port, database=workspace, query={"scheme": url.scheme}
+    )
+else:
+    # username and password
+    engine_url = URL.create(
+        "timeplus",
+        username=username,
+        password=password,
+        host=url.hostname,
+        port=port,
+        database=workspace,
+        query={"scheme": url.scheme},
+    )
+engine = create_engine(engine_url)
 
 # select basic types
 with engine.connect() as conn:

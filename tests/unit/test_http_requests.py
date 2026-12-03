@@ -50,7 +50,7 @@ def test_username_and_password_are_sent_as_basic_auth(wire):
 
 
 def test_api_key_is_sent_as_header_without_basic_auth(wire):
-    key = "k" * 60
+    key = "tpk_abcdefghijkl_secret"
     env = Environment().address("https://example.invalid").workspace("ws").apikey(key)
     Stream(env).list()
     headers = sent(wire)[2]["headers"]
@@ -107,7 +107,8 @@ def test_http_error_becomes_api_exception_with_status_and_body(env, wire):
     with pytest.raises(ApiException) as raised:
         Stream(env).name("s").column("a", "integer").create()
     assert raised.value.status == 400
-    assert b"exists" in raised.value.body or "exists" in raised.value.body
+    body = raised.value.body
+    assert "exists" in (body.decode() if isinstance(body, bytes) else body)
 
 
 def test_api_client_can_be_garbage_collected_quietly():

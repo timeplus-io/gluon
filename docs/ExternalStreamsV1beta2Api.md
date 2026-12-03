@@ -1,16 +1,17 @@
 # swagger_client.ExternalStreamsV1beta2Api
 
-All URIs are relative to *//us.timeplus.cloud/{workspace-id}/api*
+All URIs are relative to *http://localhost:8000/default/api*
 
 Method | HTTP request | Description
 ------------- | ------------- | -------------
 [**v1beta2_external_streams_get**](ExternalStreamsV1beta2Api.md#v1beta2_external_streams_get) | **GET** /v1beta2/external_streams | list external streams
 [**v1beta2_external_streams_name_delete**](ExternalStreamsV1beta2Api.md#v1beta2_external_streams_name_delete) | **DELETE** /v1beta2/external_streams/{name} | delete an external stream
 [**v1beta2_external_streams_name_get**](ExternalStreamsV1beta2Api.md#v1beta2_external_streams_name_get) | **GET** /v1beta2/external_streams/{name} | get an external stream
-[**v1beta2_external_streams_post**](ExternalStreamsV1beta2Api.md#v1beta2_external_streams_post) | **POST** /v1beta2/external_streams | create an external stream
+[**v1beta2_external_streams_preview_post**](ExternalStreamsV1beta2Api.md#v1beta2_external_streams_preview_post) | **POST** /v1beta2/external_streams/preview | preview an external stream
+
 
 # **v1beta2_external_streams_get**
-> list[ExternalStream] v1beta2_external_streams_get()
+> list[ExternalStream] v1beta2_external_streams_get(db=db)
 
 list external streams
 
@@ -24,25 +25,28 @@ import swagger_client
 from swagger_client.rest import ApiException
 from pprint import pprint
 
-# Configure API key authorization: ApiKeyAuth
+# Configure HTTP basic authorization: BasicAuth
 configuration = swagger_client.Configuration()
-configuration.api_key['X-Api-Key'] = 'YOUR_API_KEY'
-# Uncomment below to setup prefix (e.g. Bearer) for API key, if needed
-# configuration.api_key_prefix['X-Api-Key'] = 'Bearer'
+configuration.username = 'YOUR_USERNAME'
+configuration.password = 'YOUR_PASSWORD'
 
 # create an instance of the API class
 api_instance = swagger_client.ExternalStreamsV1beta2Api(swagger_client.ApiClient(configuration))
+db = 'db_example' # str | database (optional)
 
 try:
     # list external streams
-    api_response = api_instance.v1beta2_external_streams_get()
+    api_response = api_instance.v1beta2_external_streams_get(db=db)
     pprint(api_response)
 except ApiException as e:
     print("Exception when calling ExternalStreamsV1beta2Api->v1beta2_external_streams_get: %s\n" % e)
 ```
 
 ### Parameters
-This endpoint does not need any parameter.
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **db** | **str**| database | [optional] 
 
 ### Return type
 
@@ -50,17 +54,17 @@ This endpoint does not need any parameter.
 
 ### Authorization
 
-[ApiKeyAuth](../README.md#ApiKeyAuth)
+[BasicAuth](../README.md#BasicAuth)
 
 ### HTTP request headers
 
- - **Content-Type**: Not defined
+ - **Content-Type**: application/json
  - **Accept**: application/json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **v1beta2_external_streams_name_delete**
-> v1beta2_external_streams_name_delete(name)
+> v1beta2_external_streams_name_delete(name, db=db)
 
 delete an external stream
 
@@ -74,19 +78,19 @@ import swagger_client
 from swagger_client.rest import ApiException
 from pprint import pprint
 
-# Configure API key authorization: ApiKeyAuth
+# Configure HTTP basic authorization: BasicAuth
 configuration = swagger_client.Configuration()
-configuration.api_key['X-Api-Key'] = 'YOUR_API_KEY'
-# Uncomment below to setup prefix (e.g. Bearer) for API key, if needed
-# configuration.api_key_prefix['X-Api-Key'] = 'Bearer'
+configuration.username = 'YOUR_USERNAME'
+configuration.password = 'YOUR_PASSWORD'
 
 # create an instance of the API class
 api_instance = swagger_client.ExternalStreamsV1beta2Api(swagger_client.ApiClient(configuration))
 name = 'name_example' # str | external stream name
+db = 'db_example' # str | database (optional)
 
 try:
     # delete an external stream
-    api_instance.v1beta2_external_streams_name_delete(name)
+    api_instance.v1beta2_external_streams_name_delete(name, db=db)
 except ApiException as e:
     print("Exception when calling ExternalStreamsV1beta2Api->v1beta2_external_streams_name_delete: %s\n" % e)
 ```
@@ -96,6 +100,7 @@ except ApiException as e:
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
  **name** | **str**| external stream name | 
+ **db** | **str**| database | [optional] 
 
 ### Return type
 
@@ -103,17 +108,17 @@ void (empty response body)
 
 ### Authorization
 
-[ApiKeyAuth](../README.md#ApiKeyAuth)
+[BasicAuth](../README.md#BasicAuth)
 
 ### HTTP request headers
 
- - **Content-Type**: Not defined
+ - **Content-Type**: application/json
  - **Accept**: application/json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **v1beta2_external_streams_name_get**
-> ExternalStream v1beta2_external_streams_name_get(name)
+> ExternalStream v1beta2_external_streams_name_get(name, db=db)
 
 get an external stream
 
@@ -127,19 +132,19 @@ import swagger_client
 from swagger_client.rest import ApiException
 from pprint import pprint
 
-# Configure API key authorization: ApiKeyAuth
+# Configure HTTP basic authorization: BasicAuth
 configuration = swagger_client.Configuration()
-configuration.api_key['X-Api-Key'] = 'YOUR_API_KEY'
-# Uncomment below to setup prefix (e.g. Bearer) for API key, if needed
-# configuration.api_key_prefix['X-Api-Key'] = 'Bearer'
+configuration.username = 'YOUR_USERNAME'
+configuration.password = 'YOUR_PASSWORD'
 
 # create an instance of the API class
 api_instance = swagger_client.ExternalStreamsV1beta2Api(swagger_client.ApiClient(configuration))
 name = 'name_example' # str | external stream name
+db = 'db_example' # str | database (optional)
 
 try:
     # get an external stream
-    api_response = api_instance.v1beta2_external_streams_name_get(name)
+    api_response = api_instance.v1beta2_external_streams_name_get(name, db=db)
     pprint(api_response)
 except ApiException as e:
     print("Exception when calling ExternalStreamsV1beta2Api->v1beta2_external_streams_name_get: %s\n" % e)
@@ -150,6 +155,7 @@ except ApiException as e:
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
  **name** | **str**| external stream name | 
+ **db** | **str**| database | [optional] 
 
 ### Return type
 
@@ -157,21 +163,21 @@ Name | Type | Description  | Notes
 
 ### Authorization
 
-[ApiKeyAuth](../README.md#ApiKeyAuth)
+[BasicAuth](../README.md#BasicAuth)
 
 ### HTTP request headers
 
- - **Content-Type**: Not defined
+ - **Content-Type**: application/json
  - **Accept**: application/json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
-# **v1beta2_external_streams_post**
-> ExternalStreamDef v1beta2_external_streams_post(body)
+# **v1beta2_external_streams_preview_post**
+> list[Event] v1beta2_external_streams_preview_post(stream, db=db)
 
-create an external stream
+preview an external stream
 
-Create an external stream.
+Preview an external stream. If the data format is `JSONEachRow`, the response event will be a JSON object. If it is other type such as Protobuf, the response event will only contain one `raw` field, which is the raw bytes of the event.
 
 ### Example
 ```python
@@ -181,37 +187,38 @@ import swagger_client
 from swagger_client.rest import ApiException
 from pprint import pprint
 
-# Configure API key authorization: ApiKeyAuth
+# Configure HTTP basic authorization: BasicAuth
 configuration = swagger_client.Configuration()
-configuration.api_key['X-Api-Key'] = 'YOUR_API_KEY'
-# Uncomment below to setup prefix (e.g. Bearer) for API key, if needed
-# configuration.api_key_prefix['X-Api-Key'] = 'Bearer'
+configuration.username = 'YOUR_USERNAME'
+configuration.password = 'YOUR_PASSWORD'
 
 # create an instance of the API class
 api_instance = swagger_client.ExternalStreamsV1beta2Api(swagger_client.ApiClient(configuration))
-body = swagger_client.ExternalStreamDef() # ExternalStreamDef | create external stream request parameters
+stream = swagger_client.PreviewExternalStreamRequest() # PreviewExternalStreamRequest | preview external stream request parameters
+db = 'db_example' # str | database (optional)
 
 try:
-    # create an external stream
-    api_response = api_instance.v1beta2_external_streams_post(body)
+    # preview an external stream
+    api_response = api_instance.v1beta2_external_streams_preview_post(stream, db=db)
     pprint(api_response)
 except ApiException as e:
-    print("Exception when calling ExternalStreamsV1beta2Api->v1beta2_external_streams_post: %s\n" % e)
+    print("Exception when calling ExternalStreamsV1beta2Api->v1beta2_external_streams_preview_post: %s\n" % e)
 ```
 
 ### Parameters
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **body** | [**ExternalStreamDef**](ExternalStreamDef.md)| create external stream request parameters | 
+ **stream** | [**PreviewExternalStreamRequest**](PreviewExternalStreamRequest.md)| preview external stream request parameters | 
+ **db** | **str**| database | [optional] 
 
 ### Return type
 
-[**ExternalStreamDef**](ExternalStreamDef.md)
+[**list[Event]**](Event.md)
 
 ### Authorization
 
-[ApiKeyAuth](../README.md#ApiKeyAuth)
+[BasicAuth](../README.md#BasicAuth)
 
 ### HTTP request headers
 

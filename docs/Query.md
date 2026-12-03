@@ -19,9 +19,10 @@ Name | Type | Description | Notes
 **sinks** | [**dict(str, SinkStat)**](SinkStat.md) | deprecated | [optional] 
 **sql** | **str** |  | 
 **start_time** | **int** |  | 
-**status** | **str** |  | 
+**status** | [**QueryStatus**](QueryStatus.md) |  | 
 **tags** | **list[str]** |  | [optional] 
 **time_columns** | [**TimeColumns**](TimeColumns.md) |  | 
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
+
 

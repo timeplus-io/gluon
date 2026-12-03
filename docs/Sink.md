@@ -14,8 +14,9 @@ Name | Type | Description | Notes
 **plan** | [**SQLAnalyzeResult**](SQLAnalyzeResult.md) |  | [optional] 
 **properties** | **dict(str, object)** |  | 
 **query** | **str** |  | 
-**status** | **str** |  | 
+**status** | **str** | The status of the sink: * running: the sink is up and running. * stopped: the underlying materialized view of the sink is paused. * error: the sink pipeline in timeplus connector is not running due to error. * unknown: the status of the sink cannot be fetched at the moment. | 
 **type** | **str** |  | 
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
+
 
