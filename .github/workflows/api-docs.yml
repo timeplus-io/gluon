@@ -11,30 +11,31 @@ on:
 jobs:
   build:
 
-    runs-on: ubuntu-latest
+    # ubuntu-latest no longer provides Python 3.9
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         python-version: ["3.9"]
 
     steps:
-    - uses: actions/checkout@v2
+    - uses: actions/checkout@v4
+      with:
+        # full history and tags: the version comes from the latest tag
+        fetch-depth: 0
     - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v2
+      uses: actions/setup-python@v5
       with:
         python-version: ${{ matrix.python-version }}
     - name: Install dependencies
-      working-directory: ./python
       run: |
         python -m pip install --upgrade pip
-        if [ -f requirements_dev.txt ]; then pip install -r requirements_dev.txt; fi
-        if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+        pip install -e ".[dev]"
     - name: Set Version
       id: version
       run: |
-        echo "::set-output name=git_tag::$(git fetch --prune --unshallow && git describe --tags --abbrev=0 | sed -e "s/v//g")"
+        echo "git_tag=$(git describe --tags --abbrev=0 | sed -e "s/v//g")" >> "$GITHUB_OUTPUT"
     - name: Generate Document
-      working-directory: ./python
       run: |
         make doc
 
@@ -47,11 +48,11 @@ jobs:
         AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
         AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
         AWS_REGION: 'us-west-1'
-        SOURCE_DIR: './python/docs/'
+        SOURCE_DIR: './docs/'
         DEST_DIR: 'api/docs/python/${{ steps.version.outputs.git_tag }}'
 
     - name: Upload package
-      uses: actions/upload-artifact@v3
+      uses: actions/upload-artifact@v4
       with:
         name: gluon python doc package
-        path: ./python/docs
+        path: ./docs

@@ -1,0 +1,56 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "timeplus"
+description = "Timeplus python SDK"
+readme = "README.md"
+requires-python = ">=3.8"
+authors = [{ name = "Gang Tao", email = "gang@timeplus.io" }]
+classifiers = [
+    "License :: OSI Approved :: Apache Software License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+]
+dependencies = [
+    "urllib3>=1.15",
+    "six>=1.10",
+    "certifi",
+    "python-dateutil",
+    "sseclient-py>=1.7.2",
+    "loguru>=0.6.0",
+    "sqlalchemy>=1.4.36",
+]
+dynamic = ["version"]
+
+[project.optional-dependencies]
+dev = [
+    "flake8==7.1.0",
+    "black==22.1.0",
+    "click==8.0.2",
+    "pytest>=7.0.1",
+    "build",
+    "twine",
+]
+
+[project.urls]
+Homepage = "https://github.com/timeplus-io/gluon"
+"Bug Tracker" = "https://github.com/timeplus-io/gluon/issues"
+
+[tool.setuptools.dynamic]
+version = { attr = "timeplus.version.__version__" }
+
+# swagger_client is the generated REST client that timeplus imports.
+# It ships as a second top-level package; tests are not shipped.
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# tests/generated holds swagger-codegen stubs; they are kept but not run.
+norecursedirs = ["generated"]
+
+[tool.black]
+# Only hand-written code is formatted; the generated client is left as generated.
+extend-exclude = "src/swagger_client|tests/generated"
