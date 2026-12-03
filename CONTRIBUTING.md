@@ -49,7 +49,7 @@ The tests create and delete real streams, so they need a Timeplus server:
 ```bash
 make test                                   # all tests
 pytest tests/test_stream.py -k <name>       # one test
-pytest tests/test_generated_patches.py      # needs no server
+pytest tests/test_no_server.py tests/test_generated_patches.py   # need no server
 ```
 
 Files matching `env*.sh` are gitignored; keep your local settings there.
@@ -64,14 +64,22 @@ Files matching `env*.sh` are gitignored; keep your local settings there.
 
 ### Patches to the generated client
 
-The SDK depends on three changes to the generator's output. They live in
+The SDK depends on a few changes to the generator's output. They live in
 `scripts/patch_generated.py`, which `make gen` runs automatically:
 
 - **Streaming queries**: `v1beta2_queries_post` defaults `_preload_content` to
   `False`, so `timeplus.Query` can stream results from the raw response.
 - **String bodies**: `rest.py` sends a `str` body as-is instead of JSON-encoding
   it again.
-- **Alerts**: the `trigger_query` and `resolve_query` setters accept `None`.
+- **Username/password auth**: `api_client.py` sends an HTTP Basic
+  `Authorization` header, and its `__del__` no longer raises at interpreter exit.
+- **Fields the server omits**: the setters for alert `trigger_query` and
+  `resolve_query`, query result `header`, and several view fields
+  (`materialized`, `target_stream`, `ttl`, ...) accept `None`.
+- **Stream mode**: an empty `mode` is accepted.
+
+To change the generated client, add a patch to that script; never edit
+`src/swagger_client/` directly.
 
 If the generator's output changes so that a patch no longer applies, the
 script fails with an error naming the patch; update the script rather than

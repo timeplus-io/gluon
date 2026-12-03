@@ -2,6 +2,8 @@ from pprint import pprint
 import swagger_client
 from swagger_client.rest import ApiException
 
+from .error import raise_if_endpoint_missing
+
 
 class Alert:
     def __init__(self, env):
@@ -31,6 +33,7 @@ class Alert:
             list_response = self._api_instance.v1beta2_alerts_get()
             return list_response
         except ApiException as e:
+            raise_if_endpoint_missing(e, "listing alerts")
             pprint(
                 "Exception when calling AlertsV1beta2Api->v1beta2_alerts_get: %s\n" % e
             )
